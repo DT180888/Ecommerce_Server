@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Marketing, Promotions & Reviews Architecture · Diagrams.net Edition</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root[data-theme="light"] {
+      --canvas-bg: #FFFFFF;
+      --grid-line: #E5E7EB;
+      --bar-bg: #F8F9FA;
+      --bar-border: #D1D5DB;
+      --text-main: #1F2937;
+      --text-muted: #6B7280;
+      
+      --c-proc-fill: #DAE8FC; --c-proc-stroke: #6C8EBF; --c-proc-text: #000000;
+      --c-dec-fill: #FFF2CC;  --c-dec-stroke: #D6B656;  --c-dec-text: #000000;
+      --c-ok-fill: #D5E8D4;   --c-ok-stroke: #82B366;   --c-ok-text: #000000;
+      --c-err-fill: #F8CECC;  --c-err-stroke: #B85450;  --c-err-text: #000000;
+      --c-store-fill: #E1D5E7;--c-store-stroke: #9673A6;--c-store-text: #000000;
+      --c-lane-fill: #F5F5F5; --c-lane-stroke: #B3B3B3; --c-lane-hdr: #E6E6E6;
+      --line-color: #666666;
+      --seq-line: #9CA3AF;
+      --seq-box-fill: #F3F4F6;
+      --seq-box-stroke: #D1D5DB;
+    }
+
+    :root[data-theme="dark"] {
+      --canvas-bg: #1E1E1E;
+      --grid-line: rgba(255, 255, 255, 0.05);
+      --bar-bg: #252526;
+      --bar-border: #3C3C3C;
+      --text-main: #F3F4F6;
+      --text-muted: #9CA3AF;
+      
+      --c-proc-fill: #1B2838; --c-proc-stroke: #4A90E2; --c-proc-text: #E1F5FE;
+      --c-dec-fill: #3D3215;  --c-dec-stroke: #FAAD14;  --c-dec-text: #FFE58F;
+      --c-ok-fill: #193322;   --c-ok-stroke: #52C41A;   --c-ok-text: #D9F7BE;
+      --c-err-fill: #3A1D1D;  --c-err-stroke: #F5222D;  --c-err-text: #FFCCC7;
+      --c-store-fill: #2D1C3A;--c-store-stroke: #722ED1;--c-store-text: #EFDBFF;
+      --c-lane-fill: #242424; --c-lane-stroke: #444444; --c-lane-hdr: #2D2D2D;
+      --line-color: #888888;
+      --seq-line: #4B5563;
+      --seq-box-fill: #2A2A2A;
+      --seq-box-stroke: #444444;
+    }
+
+    body {
+      background-color: var(--canvas-bg);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      user-select: none;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    /* ── DRAW.IO WORKSTATION TOPBAR ── */
+    .drawio-topbar {
+      height: 44px;
+      background: var(--bar-bg);
+      border-bottom: 1px solid var(--bar-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      z-index: 50;
+      flex-shrink: 0;
+      gap: 12px;
+    }
+
+    .drawio-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .drawio-logo-badge {
+      background: #F08705;
+      color: white;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 3px;
+      letter-spacing: 0.05em;
+    }
+
+    .drawio-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .drawio-tag {
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 4px;
+      background: rgba(240, 135, 5, 0.15);
+      color: #F08705;
+      font-weight: 500;
+    }
+
+    .drawio-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .drawio-btn-group {
+      display: flex;
+      background: var(--canvas-bg);
+      border: 1px solid var(--bar-border);
+      border-radius: 4px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .drawio-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 3px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 120ms ease;
+    }
+
+    .drawio-btn:hover {
+      color: var(--text-main);
+      background: var(--bar-bg);
+    }
+
+    .drawio-btn.active {
+      background: #2563EB;
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .theme-toggle-btn {
+      background: var(--canvas-bg);
+      border: 1px solid var(--bar-border);
+      border-radius: 4px;
+      color: var(--text-main);
+      font-size: 12px;
+      padding: 4px 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 500;
+    }
+
+    .theme-toggle-btn:hover {
+      background: var(--bar-bg);
+    }
+
+    /* ── SCENARIO SIMULATOR BAR ── */
+    .drawio-scenarios-bar {
+      background: var(--bar-bg);
+      border-bottom: 1px solid var(--bar-border);
+      padding: 6px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      overflow-x: auto;
+      z-index: 40;
+    }
+
+    .scenario-label {
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      text-transform: uppercase;
+      font-size: 10px;
+      letter-spacing: 0.05em;
+    }
+
+    .sc-chip {
+      background: var(--canvas-bg);
+      border: 1px solid var(--bar-border);
+      border-radius: 14px;
+      padding: 3px 12px;
+      color: var(--text-main);
+      font-size: 11px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 150ms ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .sc-chip:hover {
+      border-color: #3B82F6;
+      color: #3B82F6;
+    }
+
+    .sc-chip.active {
+      background: #1D4ED8;
+      border-color: #1D4ED8;
+      color: #FFFFFF;
+      font-weight: 600;
+      box-shadow: 0 0 10px rgba(37, 99, 235, 0.4);
+    }
+
+    /* ── CANVAS VIEWPORT ── */
+    .drawio-viewport {
+      flex: 1;
+      position: relative;
+      overflow: auto;
+      background-color: var(--canvas-bg);
+      background-image: 
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 20px 20px;
+      cursor: grab;
+    }
+
+    .drawio-viewport:active {
+      cursor: grabbing;
+    }
+
+    .canvas-content {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      min-width: 1800px;
+      min-height: 900px;
+      padding: 30px;
+    }
+
+    /* ── DRAW.IO SWIMLANES ── */
+    .drawio-swimlane {
+      position: absolute;
+      border: 1.5px solid var(--c-lane-stroke);
+      background: var(--c-lane-fill);
+      border-radius: 6px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .drawio-swimlane-hdr {
+      height: 32px;
+      background: var(--c-lane-hdr);
+      border-bottom: 1px solid var(--c-lane-stroke);
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-main);
+      border-top-left-radius: 5px;
+      border-top-right-radius: 5px;
+    }
+
+    /* ── DRAW.IO SHAPES ── */
+    .drawio-shape {
+      position: absolute;
+      border-width: 1.5px;
+      border-style: solid;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 10px;
+      font-size: 12px;
+      line-height: 1.35;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+      transition: all 180ms cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 20;
+    }
+
+    .drawio-shape:hover {
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+      transform: translateY(-2px);
+      z-index: 25;
+    }
+
+    .drawio-shape.proc {
+      background: var(--c-proc-fill);
+      border-color: var(--c-proc-stroke);
+      color: var(--c-proc-text);
+      border-radius: 5px;
+    }
+
+    .drawio-shape.dec {
+      background: var(--c-dec-fill);
+      border-color: var(--c-dec-stroke);
+      color: var(--c-dec-text);
+      clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+      padding: 16px 20px;
+      font-weight: 600;
+    }
+
+    .drawio-shape.ok {
+      background: var(--c-ok-fill);
+      border-color: var(--c-ok-stroke);
+      color: var(--c-ok-text);
+      border-radius: 5px;
+    }
+
+    .drawio-shape.err {
+      background: var(--c-err-fill);
+      border-color: var(--c-err-stroke);
+      color: var(--c-err-text);
+      border-radius: 5px;
+    }
+
+    .drawio-shape.store {
+      background: var(--c-store-fill);
+      border-color: var(--c-store-stroke);
+      color: var(--c-store-text);
+      border-radius: 12px;
+    }
+
+    /* Node Highlight Halos for Scenarios */
+    .drawio-shape.node-highlight {
+      filter: drop-shadow(0 0 14px rgba(59, 130, 246, 0.95)) !important;
+      transform: scale(1.05) !important;
+      border-color: #3B82F6 !important;
+      z-index: 35 !important;
+    }
+    .drawio-shape.node-highlight.ok {
+      filter: drop-shadow(0 0 14px rgba(82, 196, 26, 0.95)) !important;
+      border-color: #52C41A !important;
+    }
+    .drawio-shape.node-highlight.err {
+      filter: drop-shadow(0 0 14px rgba(245, 34, 45, 0.95)) !important;
+      border-color: #F5222D !important;
+    }
+    .drawio-shape.node-highlight.warn {
+      filter: drop-shadow(0 0 14px rgba(250, 173, 20, 0.95)) !important;
+      border-color: #FAAD14 !important;
+    }
+
+    .shape-title {
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .shape-desc {
+      font-size: 10.5px;
+      opacity: 0.85;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* ── SVG CONNECTOR OVERLAY ── */
+    .drawio-svg-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .drawio-line {
+      fill: none;
+      stroke: var(--line-color);
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: stroke 200ms ease, stroke-width 200ms ease;
+    }
+
+    @keyframes flowPulse {
+      0% { stroke-dashoffset: 40; }
+      100% { stroke-dashoffset: 0; }
+    }
+
+    .drawio-line.active-flow {
+      stroke-dasharray: 8 6 !important;
+      animation: flowPulse 1.2s linear infinite !important;
+      stroke-width: 3.2px !important;
+    }
+
+    .drawio-line.active-flow.blue {
+      stroke: #3B82F6 !important;
+      filter: drop-shadow(0 0 6px rgba(59, 130, 246, 0.85));
+    }
+    .drawio-line.active-flow.ok {
+      stroke: #52C41A !important;
+      filter: drop-shadow(0 0 6px rgba(82, 196, 26, 0.85));
+    }
+    .drawio-line.active-flow.err {
+      stroke: #F5222D !important;
+      filter: drop-shadow(0 0 6px rgba(245, 34, 45, 0.85));
+    }
+    .drawio-line.active-flow.warn {
+      stroke: #FAAD14 !important;
+      filter: drop-shadow(0 0 6px rgba(250, 173, 20, 0.85));
+    }
+
+    /* ── EDGE TEXT PILLS ── */
+    .edge-pill {
+      position: absolute;
+      background: var(--bar-bg);
+      border: 1px solid var(--bar-border);
+      color: var(--text-main);
+      padding: 2px 8px;
+      font-size: 10px;
+      border-radius: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 600;
+      transform: translate(-50%, -50%);
+      z-index: 22;
+      pointer-events: auto;
+      white-space: nowrap;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    /* ── SEQUENCE VIEW ELEMENTS ── */
+    .seq-actor-box {
+      position: absolute;
+      background: var(--seq-box-fill);
+      border: 1.5px solid var(--seq-box-stroke);
+      color: var(--text-main);
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 16px;
+      text-align: center;
+      min-width: 150px;
+    }
+
+    .seq-lifeline {
+      position: absolute;
+      border-left: 2px dashed var(--seq-line);
+      width: 0;
+      z-index: 5;
+    }
+
+    .seq-activation {
+      position: absolute;
+      background: #3B82F6;
+      width: 12px;
+      border-radius: 2px;
+      z-index: 8;
+      opacity: 0.85;
+    }
+
+    .seq-msg-label {
+      position: absolute;
+      font-size: 11px;
+      font-family: ui-monospace, monospace;
+      color: var(--text-main);
+      z-index: 15;
+      background: var(--bar-bg);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--bar-border);
+      white-space: nowrap;
+    }
+
+    /* ── FOOTER BAR ── */
+    .drawio-footer {
+      height: 30px;
+      background: var(--bar-bg);
+      border-top: 1px solid var(--bar-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      font-size: 11px;
+      color: var(--text-muted);
+      z-index: 50;
+    }
+
+    .footer-stat {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #52C41A;
+      display: inline-block;
+      box-shadow: 0 0 6px #52C41A;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation & Controls -->
+  <header class="drawio-topbar">
+    <div class="drawio-brand">
+      <span class="drawio-logo-badge">DRAW.IO</span>
+      <span class="drawio-title">Marketing, Promotions & Reviews Architecture <span class="drawio-tag">v2.4 Production</span></span>
+    </div>
+
+    <div class="drawio-actions">
+      <!-- Tab Switcher -->
+      <div class="drawio-btn-group">
+        <button id="tab-flow" class="drawio-btn active" onclick="switchView('flow')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+          Sơ Đồ Khối (Flowchart)
+        </button>
+        <button id="tab-seq" class="drawio-btn" onclick="switchView('seq')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+          Sơ Đồ Tuần Tự (Sequence)
+        </button>
+      </div>
+
+      <!-- Zoom & Pan Controls -->
+      <div class="drawio-btn-group">
+        <button class="drawio-btn" onclick="zoomCanvas(-0.1)">−</button>
+        <span id="zoom-level" style="font-size: 11px; padding: 4px 6px; display: flex; align-items: center; min-width: 44px; justify-content: center;">100%</span>
+        <button class="drawio-btn" onclick="zoomCanvas(0.1)">+</button>
+        <button class="drawio-btn" onclick="resetZoom()" title="Phục hồi zoom mặc định">↺ Reset</button>
+      </div>
+
+      <!-- Theme Switcher -->
+      <button id="theme-btn" class="theme-toggle-btn" onclick="toggleTheme()">☀️ Light</button>
+    </div>
+  </header>
+
+  <!-- Scenario Simulator Bar -->
+  <div class="drawio-scenarios-bar">
+    <span class="scenario-label">⚡ Mô phỏng kịch bản (Scenario Simulator):</span>
+    <button class="sc-chip active" onclick="playScenario('all', this)">✨ Toàn Bộ Luồng</button>
+    <button class="sc-chip" onclick="playScenario('promo-create', this)">🎫 1. Tạo chiến dịch Marketing & Phát hành Voucher</button>
+    <button class="sc-chip" onclick="playScenario('coupon-redeem', this)">🛒 2. Áp dụng mã Voucher khi Checkout</button>
+    <button class="sc-chip" onclick="playScenario('review-submit', this)">⭐ 3. Khách gửi đánh giá (Pending Moderation)</button>
+    <button class="sc-chip" onclick="playScenario('review-moderate', this)">🛡️ 4. Kiểm duyệt đánh giá & Cập nhật Rating</button>
+  </div>
+
+  <!-- Main Viewport -->
+  <main class="drawio-viewport" id="viewport">
+    
+    <!-- ════════ VIEW 1: FLOWCHART CANVAS ════════ -->
+    <div id="view-flow" class="canvas-content" style="display: block;">
+      
+      <!-- SVG Connector Overlay -->
+      <svg class="drawio-svg-layer" width="1800" height="900" viewBox="0 0 1800 900">
+        <defs>
+          <marker id="m-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="var(--line-color)" />
+          </marker>
+          <marker id="m-arr-blue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#3B82F6" />
+          </marker>
+          <marker id="m-arr-ok" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#52C41A" />
+          </marker>
+          <marker id="m-arr-err" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#F5222D" />
+          </marker>
+          <marker id="m-arr-warn" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#FAAD14" />
+          </marker>
+        </defs>
+
+        <!-- Promotion Creation Path -->
+        <path id="flow-admin-promo" class="drawio-line" d="M 230 150 L 450 150" marker-end="url(#m-arr)" />
+        <path id="flow-promo-handler" class="drawio-line" d="M 670 150 L 890 150" marker-end="url(#m-arr)" />
+        <path id="flow-gen-coupons" class="drawio-line" d="M 1110 150 L 1330 150" marker-end="url(#m-arr)" />
+
+        <!-- Coupon Redemption Path -->
+        <path id="flow-redeem-checkout" class="drawio-line" d="M 230 330 L 450 330" marker-end="url(#m-arr)" />
+        <path id="flow-redeem-engine" class="drawio-line" d="M 670 330 L 890 330" marker-end="url(#m-arr)" />
+        <path id="flow-engine-dec" class="drawio-line" d="M 1000 375 L 1000 440" marker-end="url(#m-arr)" />
+        <path id="flow-coupon-invalid" class="drawio-line" d="M 890 480 L 670 480" marker-end="url(#m-arr)" />
+        <path id="flow-coupon-valid" class="drawio-line" d="M 1110 480 L 1330 480" marker-end="url(#m-arr)" />
+
+        <!-- Review Submission Path -->
+        <path id="flow-review-submit" class="drawio-line" d="M 230 630 L 450 630" marker-end="url(#m-arr)" />
+        <path id="flow-review-handler" class="drawio-line" d="M 670 630 L 890 630" marker-end="url(#m-arr)" />
+        <path id="flow-review-save" class="drawio-line" d="M 1110 630 L 1330 630" marker-end="url(#m-arr)" />
+
+        <!-- Review Moderation Path -->
+        <path id="flow-mod-approve" class="drawio-line" d="M 230 760 L 450 760" marker-end="url(#m-arr)" />
+        <path id="flow-mod-aggregate" class="drawio-line" d="M 670 760 L 890 760" marker-end="url(#m-arr)" />
+        <path id="flow-mod-ratingdb" class="drawio-line" d="M 1110 760 L 1330 760" marker-end="url(#m-arr)" />
+      </svg>
+
+      <!-- SWIMLANE 1: CLIENT / ACTORS -->
+      <div class="drawio-swimlane" style="left: 20px; top: 40px; width: 380px; height: 800px;">
+        <div class="drawio-swimlane-hdr">1. Client · Buyer & Marketing Admin</div>
+
+        <div id="node-admin-createpromo" class="drawio-shape proc" style="left: 20px; top: 115px; width: 210px; height: 70px;">
+          <div class="shape-title">Tạo Campaign Khuyến Mãi</div>
+          <div class="shape-desc">Admin thiết lập % giảm giá, ngân sách, giới hạn</div>
+        </div>
+
+        <div id="node-buyer-redeem" class="drawio-shape proc" style="left: 20px; top: 295px; width: 210px; height: 70px;">
+          <div class="shape-title">Nhập Mã Voucher</div>
+          <div class="shape-desc">Checkout giỏ hàng · Áp dụng mã SUMMER2026</div>
+        </div>
+
+        <div id="node-buyer-review" class="drawio-shape proc" style="left: 20px; top: 595px; width: 210px; height: 70px;">
+          <div class="shape-title">Gửi Đánh Giá & Số Sao</div>
+          <div class="shape-desc">Khách đã mua hàng gửi Feedback 5⭐ + Hình ảnh</div>
+        </div>
+
+        <div id="node-admin-moderate" class="drawio-shape proc" style="left: 20px; top: 725px; width: 210px; height: 70px;">
+          <div class="shape-title">Admin Duyệt Đánh Giá</div>
+          <div class="shape-desc">Duyệt hiển thị công khai trên trang sản phẩm</div>
+        </div>
+      </div>
+
+      <!-- SWIMLANE 2: CONTROLLERS & ENDPOINTS -->
+      <div class="drawio-swimlane" style="left: 420px; top: 40px; width: 420px; height: 800px;">
+        <div class="drawio-swimlane-hdr">2. Marketing & Catalog APIs</div>
+
+        <div id="node-promo-ep" class="drawio-shape proc" style="left: 30px; top: 115px; width: 220px; height: 70px;">
+          <div class="shape-title">POST /api/v1/admin/promotions</div>
+          <div class="shape-desc">Tạo Promotion & sinh mã Coupons hàng loạt</div>
+        </div>
+
+        <div id="node-checkout-preview-ep" class="drawio-shape proc" style="left: 30px; top: 295px; width: 220px; height: 70px;">
+          <div class="shape-title">POST /api/v1/orders/checkout-preview</div>
+          <div class="shape-desc">Validate Voucher Code & Tính toán mức giảm</div>
+        </div>
+
+        <div id="node-coupon-err" class="drawio-shape err" style="left: 30px; top: 445px; width: 220px; height: 70px;">
+          <div class="shape-title">400 Bad Request</div>
+          <div class="shape-desc">Mã hết hạn, chưa đủ giá trị đơn tối thiểu</div>
+        </div>
+
+        <div id="node-review-ep" class="drawio-shape proc" style="left: 30px; top: 595px; width: 220px; height: 70px;">
+          <div class="shape-title">POST /api/v1/reviews</div>
+          <div class="shape-desc">Gửi đánh giá đơn hàng đã hoàn tất</div>
+        </div>
+
+        <div id="node-moderate-ep" class="drawio-shape proc" style="left: 30px; top: 725px; width: 220px; height: 70px;">
+          <div class="shape-title">PATCH /api/v1/admin/reviews/{id}</div>
+          <div class="shape-desc">Status = Approved / Rejected</div>
+        </div>
+      </div>
+
+      <!-- SWIMLANE 3: DOMAIN ENGINES -->
+      <div class="drawio-swimlane" style="left: 860px; top: 40px; width: 440px; height: 800px;">
+        <div class="drawio-swimlane-hdr">3. Application Handlers & Engines</div>
+
+        <div id="node-promo-handler" class="drawio-shape proc" style="left: 30px; top: 115px; width: 220px; height: 70px;">
+          <div class="shape-title">CreatePromotionHandler</div>
+          <div class="shape-desc">Validate điều kiện, sinh batch coupon ngẫu nhiên</div>
+        </div>
+
+        <div id="node-coupon-engine" class="drawio-shape proc" style="left: 30px; top: 295px; width: 220px; height: 70px;">
+          <div class="shape-title">CouponValidatorEngine</div>
+          <div class="shape-desc">Kiểm tra Expiry, MinOrder, UsagePerUser</div>
+        </div>
+
+        <div id="node-dec-coupon" class="drawio-shape dec" style="left: 30px; top: 440px; width: 220px; height: 80px;">
+          <div class="shape-title">Voucher Hợp Lệ?</div>
+          <div class="shape-desc">Quota, Rule & Active</div>
+        </div>
+
+        <div id="node-review-handler" class="drawio-shape proc" style="left: 30px; top: 595px; width: 220px; height: 70px;">
+          <div class="shape-title">CreateReviewHandler</div>
+          <div class="shape-desc">Check user đã mua sản phẩm & lưu Pending</div>
+        </div>
+
+        <div id="node-rating-aggregator" class="drawio-shape ok" style="left: 30px; top: 725px; width: 220px; height: 70px;">
+          <div class="shape-title">ProductRatingAggregator</div>
+          <div class="shape-desc">Tính lại AverageRating & TotalReviewCount</div>
+        </div>
+      </div>
+
+      <!-- SWIMLANE 4: DATABASE & STORAGE -->
+      <div class="drawio-swimlane" style="left: 1320px; top: 40px; width: 440px; height: 800px;">
+        <div class="drawio-swimlane-hdr">4. Database & Cache Persistence</div>
+
+        <div id="node-db-promotions" class="drawio-shape store" style="left: 20px; top: 115px; width: 220px; height: 70px;">
+          <div class="shape-title">Table: Promotions & Coupons</div>
+          <div class="shape-desc">Lưu trữ chiến dịch & danh sách mã</div>
+        </div>
+
+        <div id="node-db-redemption" class="drawio-shape ok" style="left: 20px; top: 445px; width: 220px; height: 70px;">
+          <div class="shape-title">Table: CouponRedemptions</div>
+          <div class="shape-desc">Ghi nhận CouponId, UserId, OrderId, UsedAt</div>
+        </div>
+
+        <div id="node-db-reviews" class="drawio-shape store" style="left: 20px; top: 595px; width: 220px; height: 70px;">
+          <div class="shape-title">Table: ProductReviews</div>
+          <div class="shape-desc">Trạng thái ban đầu: IsApproved = false</div>
+        </div>
+
+        <div id="node-db-productrating" class="drawio-shape store" style="left: 20px; top: 725px; width: 220px; height: 70px;">
+          <div class="shape-title">Table: Products (Rating Cache)</div>
+          <div class="shape-desc">UPDATE Products SET RatingAverage = @avg</div>
+        </div>
+      </div>
+
+      <!-- Edge Pills (Labels) -->
+      <div class="edge-pill" style="left: 340px; top: 150px;">1. POST /promotions</div>
+      <div class="edge-pill" style="left: 780px; top: 150px;">2. Exec Batch Generator</div>
+      <div class="edge-pill" style="left: 1220px; top: 150px;">3. INSERT Coupons</div>
+
+      <div class="edge-pill" style="left: 340px; top: 330px;">4. Nhập Code Voucher</div>
+      <div class="edge-pill" style="left: 780px; top: 330px;">5. Validate Quota & MinOrder</div>
+      <div class="edge-pill" style="left: 1000px; top: 410px;">Check Rules</div>
+      <div class="edge-pill" style="left: 780px; top: 480px;">Không hợp lệ (400)</div>
+      <div class="edge-pill" style="left: 1220px; top: 480px;">Áp dụng thành công</div>
+
+      <div class="edge-pill" style="left: 340px; top: 630px;">6. POST /reviews</div>
+      <div class="edge-pill" style="left: 780px; top: 630px;">7. Check Order Purchased</div>
+      <div class="edge-pill" style="left: 1220px; top: 630px;">8. Lưu Review (Pending)</div>
+
+      <div class="edge-pill" style="left: 340px; top: 760px;">9. Duyệt Review</div>
+      <div class="edge-pill" style="left: 780px; top: 760px;">10. Cập nhật sao trung bình</div>
+      <div class="edge-pill" style="left: 1220px; top: 760px;">11. Đồng bộ Catalog</div>
+    </div>
+
+    <!-- ════════ VIEW 2: SEQUENCE DIAGRAM CANVAS ════════ -->
+    <div id="view-seq" class="canvas-content" style="display: none; min-width: 1700px; min-height: 850px;">
+      
+      <!-- Sequence Actors -->
+      <div class="seq-actor-box" style="left: 50px; top: 40px; width: 150px;">Buyer / Admin</div>
+      <div class="seq-actor-box" style="left: 350px; top: 40px; width: 170px;">Marketing API</div>
+      <div class="seq-actor-box" style="left: 670px; top: 40px; width: 190px;">CouponEngine</div>
+      <div class="seq-actor-box" style="left: 1020px; top: 40px; width: 190px;">ReviewService</div>
+      <div class="seq-actor-box" style="left: 1370px; top: 40px; width: 170px;">PostgreSQL / EF Core</div>
+
+      <!-- Lifelines -->
+      <div class="seq-lifeline" style="left: 125px; top: 85px; height: 720px;"></div>
+      <div class="seq-lifeline" style="left: 435px; top: 85px; height: 720px;"></div>
+      <div class="seq-lifeline" style="left: 765px; top: 85px; height: 720px;"></div>
+      <div class="seq-lifeline" style="left: 1115px; top: 85px; height: 720px;"></div>
+      <div class="seq-lifeline" style="left: 1455px; top: 85px; height: 720px;"></div>
+
+      <!-- Sequence SVG Message Arrows -->
+      <svg class="drawio-svg-layer" width="1700" height="850">
+        <defs>
+          <marker id="s-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#3B82F6" />
+          </marker>
+          <marker id="s-arr-ok" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#52C41A" />
+          </marker>
+          <marker id="s-arr-err" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#F5222D" />
+          </marker>
+        </defs>
+
+        <!-- 1. Create Promotion -->
+        <line x1="125" y1="140" x2="435" y2="140" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="435" y1="180" x2="1455" y2="180" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="1455" y1="220" x2="125" y2="220" stroke="#52C41A" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#s-arr-ok)" />
+
+        <!-- 2. Validate Coupon -->
+        <line x1="125" y1="310" x2="435" y2="310" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="435" y1="350" x2="765" y2="350" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="765" y1="390" x2="1455" y2="390" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="1455" y1="430" x2="765" y2="430" stroke="#52C41A" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#s-arr-ok)" />
+        <line x1="765" y1="470" x2="125" y2="470" stroke="#52C41A" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#s-arr-ok)" />
+
+        <!-- 3. Submit Review -->
+        <line x1="125" y1="560" x2="435" y2="560" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="435" y1="600" x2="1115" y2="600" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="1115" y1="640" x2="1455" y2="640" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="1455" y1="680" x2="125" y2="680" stroke="#52C41A" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#s-arr-ok)" />
+
+        <!-- 4. Moderate Review & Recalculate Rating -->
+        <line x1="125" y1="740" x2="1115" y2="740" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="1115" y1="780" x2="1455" y2="780" stroke="#52C41A" stroke-width="2" marker-end="url(#s-arr-ok)" />
+      </svg>
+
+      <!-- Message Text Labels -->
+      <span class="seq-msg-label" style="left: 150px; top: 125px;">1. POST /api/v1/admin/promotions (Batch Vouchers)</span>
+      <span class="seq-msg-label" style="left: 460px; top: 165px;">2. INSERT INTO Promotions & Coupons (Batch generate 100 codes)</span>
+      <span class="seq-msg-label" style="left: 150px; top: 205px;">3. 201 Created: Campaign Active</span>
+
+      <span class="seq-msg-label" style="left: 150px; top: 295px;">4. POST /api/v1/orders/checkout-preview (CouponCode: 'SUMMER2026')</span>
+      <span class="seq-msg-label" style="left: 460px; top: 335px;">5. ValidateCouponAsync: Check usage, min-spend, expiry</span>
+      <span class="seq-msg-label" style="left: 800px; top: 375px;">SELECT * FROM Coupons JOIN Promotions WHERE Code = @code</span>
+      <span class="seq-msg-label" style="left: 800px; top: 415px;">Coupon Record: Valid (Discount 15%, Max 100,000đ)</span>
+      <span class="seq-msg-label" style="left: 150px; top: 455px;">6. 200 OK: Discount applied, FinalAmount updated</span>
+
+      <span class="seq-msg-label" style="left: 150px; top: 545px;">7. POST /api/v1/reviews (ProductId, Rating: 5, Comment)</span>
+      <span class="seq-msg-label" style="left: 460px; top: 585px;">8. VerifyPurchaseAsync: Order Status == Delivered</span>
+      <span class="seq-msg-label" style="left: 1140px; top: 625px;">INSERT INTO ProductReviews (IsApproved = false)</span>
+      <span class="seq-msg-label" style="left: 150px; top: 665px;">9. 201 Created: Review pending admin moderation</span>
+
+      <span class="seq-msg-label" style="left: 150px; top: 725px;">10. PATCH /api/v1/admin/reviews/1042/status (Approved)</span>
+      <span class="seq-msg-label" style="left: 1140px; top: 765px;">11. Recalculate Product.AverageRating & Invalidate Redis Cache</span>
+
+      <!-- Activations -->
+      <div class="seq-activation" style="left: 429px; top: 140px; height: 80px;"></div>
+      <div class="seq-activation" style="left: 429px; top: 310px; height: 160px;"></div>
+      <div class="seq-activation" style="left: 759px; top: 350px; height: 120px;"></div>
+      <div class="seq-activation" style="left: 429px; top: 560px; height: 120px;"></div>
+      <div class="seq-activation" style="left: 1109px; top: 600px; height: 80px;"></div>
+      <div class="seq-activation" style="left: 1109px; top: 740px; height: 50px;"></div>
+    </div>
+
+  </main>
+
+  <!-- Status Bar Footer -->
+  <footer class="drawio-footer">
+    <div class="footer-stat">
+      <span><span class="status-dot"></span> Marketing, Promotions & Reviews Architecture</span>
+      <span>•</span>
+      <span>4 Swimlanes</span>
+      <span>•</span>
+      <span>13 State Nodes</span>
+      <span>•</span>
+      <span>Orthogonal Routing</span>
+    </div>
+    <div class="footer-stat">
+      <span>Dynamic Coupon Engine & Verified Buyer Product Reviews Moderation</span>
+      <span>•</span>
+      <span>Draw.io Design Standard</span>
+    </div>
+  </footer>
+
+  <!-- Interactive JavaScript Engine -->
+  <script>
+    let currentZoom = 1.0;
+
+    function switchView(mode) {
+      const flowView = document.getElementById('view-flow');
+      const seqView = document.getElementById('view-seq');
+      const btnFlow = document.getElementById('tab-flow');
+      const btnSeq = document.getElementById('tab-seq');
+
+      if (mode === 'flow') {
+        flowView.style.display = 'block';
+        seqView.style.display = 'none';
+        btnFlow.classList.add('active');
+        btnSeq.classList.remove('active');
+      } else {
+        flowView.style.display = 'none';
+        seqView.style.display = 'block';
+        btnSeq.classList.add('active');
+        btnFlow.classList.remove('active');
+      }
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const themeBtn = document.getElementById('theme-btn');
+      const isDark = html.getAttribute('data-theme') === 'dark';
+
+      if (isDark) {
+        html.setAttribute('data-theme', 'light');
+        themeBtn.innerHTML = '🌙 Dark';
+      } else {
+        html.setAttribute('data-theme', 'dark');
+        themeBtn.innerHTML = '☀️ Light';
+      }
+    }
+
+    function zoomCanvas(delta) {
+      currentZoom = Math.min(Math.max(0.5, currentZoom + delta), 2.0);
+      applyZoom();
+    }
+
+    function resetZoom() {
+      currentZoom = 1.0;
+      applyZoom();
+    }
+
+    function applyZoom() {
+      const flow = document.getElementById('view-flow');
+      const seq = document.getElementById('view-seq');
+      flow.style.transform = `scale(${currentZoom})`;
+      seq.style.transform = `scale(${currentZoom})`;
+      document.getElementById('zoom-level').innerText = `${Math.round(currentZoom * 100)}%`;
+    }
+
+    // Interactive Drag to Pan
+    const viewport = document.getElementById('viewport');
+    let isPanning = false;
+    let startX, startY, scrollLeft, scrollTop;
+
+    viewport.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.drawio-shape') || e.target.closest('button')) return;
+      isPanning = true;
+      startX = e.pageX - viewport.offsetLeft;
+      startY = e.pageY - viewport.offsetTop;
+      scrollLeft = viewport.scrollLeft;
+      scrollTop = viewport.scrollTop;
+    });
+
+    viewport.addEventListener('mouseleave', () => isPanning = false);
+    viewport.addEventListener('mouseup', () => isPanning = false);
+
+    viewport.addEventListener('mousemove', (e) => {
+      if (!isPanning) return;
+      e.preventDefault();
+      const x = e.pageX - viewport.offsetLeft;
+      const y = e.pageY - viewport.offsetTop;
+      const walkX = (x - startX) * 1.4;
+      const walkY = (y - startY) * 1.4;
+      viewport.scrollLeft = scrollLeft - walkX;
+      viewport.scrollTop = scrollTop - walkY;
+    });
+
+    // SCENARIO SIMULATOR WITH GLOWING RUNNING FLOWS & HALOS
+    function playScenario(scenario, btn) {
+      document.querySelectorAll('.sc-chip').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+
+      // Clear all active flows and glowing halos
+      document.querySelectorAll('.drawio-line').forEach(l => {
+        l.classList.remove('active-flow', 'blue', 'ok', 'err', 'warn');
+      });
+      document.querySelectorAll('.drawio-shape').forEach(s => {
+        s.classList.remove('node-highlight', 'ok', 'err', 'warn');
+      });
+
+      if (scenario === 'promo-create') {
+        highlightPath([
+          { id: 'flow-admin-promo', color: 'blue' },
+          { id: 'flow-promo-handler', color: 'blue' },
+          { id: 'flow-gen-coupons', color: 'ok' }
+        ]);
+        highlightNodes([
+          { id: 'node-admin-createpromo', color: 'blue' },
+          { id: 'node-promo-ep', color: 'blue' },
+          { id: 'node-promo-handler', color: 'blue' },
+          { id: 'node-db-promotions', color: 'ok' }
+        ]);
+      } else if (scenario === 'coupon-redeem') {
+        highlightPath([
+          { id: 'flow-redeem-checkout', color: 'blue' },
+          { id: 'flow-redeem-engine', color: 'blue' },
+          { id: 'flow-engine-dec', color: 'blue' },
+          { id: 'flow-coupon-valid', color: 'ok' }
+        ]);
+        highlightNodes([
+          { id: 'node-buyer-redeem', color: 'blue' },
+          { id: 'node-checkout-preview-ep', color: 'blue' },
+          { id: 'node-coupon-engine', color: 'blue' },
+          { id: 'node-dec-coupon', color: 'ok' },
+          { id: 'node-db-redemption', color: 'ok' }
+        ]);
+      } else if (scenario === 'review-submit') {
+        highlightPath([
+          { id: 'flow-review-submit', color: 'blue' },
+          { id: 'flow-review-handler', color: 'blue' },
+          { id: 'flow-review-save', color: 'ok' }
+        ]);
+        highlightNodes([
+          { id: 'node-buyer-review', color: 'blue' },
+          { id: 'node-review-ep', color: 'blue' },
+          { id: 'node-review-handler', color: 'blue' },
+          { id: 'node-db-reviews', color: 'ok' }
+        ]);
+      } else if (scenario === 'review-moderate') {
+        highlightPath([
+          { id: 'flow-mod-approve', color: 'blue' },
+          { id: 'flow-mod-aggregate', color: 'ok' },
+          { id: 'flow-mod-ratingdb', color: 'ok' }
+        ]);
+        highlightNodes([
+          { id: 'node-admin-moderate', color: 'blue' },
+          { id: 'node-moderate-ep', color: 'blue' },
+          { id: 'node-rating-aggregator', color: 'ok' },
+          { id: 'node-db-productrating', color: 'ok' }
+        ]);
+      } else if (scenario === 'all') {
+        highlightPath([
+          { id: 'flow-admin-promo', color: 'blue' },
+          { id: 'flow-gen-coupons', color: 'ok' },
+          { id: 'flow-redeem-checkout', color: 'blue' },
+          { id: 'flow-coupon-valid', color: 'ok' },
+          { id: 'flow-review-submit', color: 'blue' },
+          { id: 'flow-review-save', color: 'ok' },
+          { id: 'flow-mod-approve', color: 'blue' },
+          { id: 'flow-mod-ratingdb', color: 'ok' }
+        ]);
+        highlightNodes([
+          { id: 'node-admin-createpromo', color: 'blue' },
+          { id: 'node-buyer-redeem', color: 'blue' },
+          { id: 'node-db-redemption', color: 'ok' },
+          { id: 'node-buyer-review', color: 'blue' },
+          { id: 'node-rating-aggregator', color: 'ok' }
+        ]);
+      }
+    }
+
+    function highlightPath(paths) {
+      paths.forEach(({ id, color }) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.add('active-flow', color);
+          if (color === 'blue') el.setAttribute('marker-end', 'url(#m-arr-blue)');
+          else if (color === 'ok') el.setAttribute('marker-end', 'url(#m-arr-ok)');
+          else if (color === 'err') el.setAttribute('marker-end', 'url(#m-arr-err)');
+          else if (color === 'warn') el.setAttribute('marker-end', 'url(#m-arr-warn)');
+        }
+      });
+    }
+
+    function highlightNodes(nodes) {
+      nodes.forEach(({ id, color }) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('node-highlight', color);
+      });
+    }
+
+    // Initialize all flow on load
+    window.addEventListener('DOMContentLoaded', () => {
+      playScenario('all', document.querySelector('.sc-chip.active'));
+    });
+  </script>
+</body>
+</html>

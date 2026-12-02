@@ -1,0 +1,16 @@
+global using ECommerce_Application.Common.Interfaces;
+global using ECommerce_Domain.Entities;
+global using ECommerce_API.Modules.Storefront.Persistence;
+global using ECommerce_Infrastructure.Auth;
+global using ECommerce_Infrastructure.Identity;
+global using ECommerce_Infrastructure.Services.ImageStorage;
+global using ECommerce_API.Infrastructure.Services.ImageStorage;
+global using ECommerce_API.Infrastructure.Services.Email;
+global using ECommerce_API.Modules.Payments.Gateways;
+global using ECommerce_API.Modules.Payments.Contracts;
+global using ECommerce_API.Modules.Payments.Contracts.Events;
+global using ECommerce_API.Modules.Identity.Contracts;
+global using ECommerce_API.Modules.Marketing.Contracts;
+global using ECommerce_API.Modules.Inventory.Contracts;
+global using ECommerce_API.Modules.Catalog.Contracts;
+global using ECommerce_API.Modules.Ordering.Contracts;

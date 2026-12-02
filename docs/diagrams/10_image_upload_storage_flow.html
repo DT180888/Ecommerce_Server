@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Image Upload, Content-Based Deduplication (SHA-256) & Two-Phase Storage Architecture · Diagrams.net Edition</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root[data-theme="light"] {
+      --canvas-bg: #FFFFFF;
+      --grid-line: #E5E7EB;
+      --bar-bg: #F8F9FA;
+      --bar-border: #D1D5DB;
+      --text-main: #1F2937;
+      --text-muted: #6B7280;
+      
+      --c-proc-fill: #DAE8FC; --c-proc-stroke: #6C8EBF; --c-proc-text: #000000;
+      --c-dec-fill: #FFF2CC;  --c-dec-stroke: #D6B656;  --c-dec-text: #000000;
+      --c-ok-fill: #D5E8D4;   --c-ok-stroke: #82B366;   --c-ok-text: #000000;
+      --c-err-fill: #F8CECC;  --c-err-stroke: #B85450;  --c-err-text: #000000;
+      --c-store-fill: #E1D5E7;--c-store-stroke: #9673A6;--c-store-text: #000000;
+      --c-lane-fill: #F9FAFB; --c-lane-stroke: #D1D5DB; --c-lane-hdr: #F3F4F6;
+      --line-color: #6B7280;
+      --seq-line: #9CA3AF;
+      --seq-box-fill: #F3F4F6;
+      --seq-box-stroke: #D1D5DB;
+    }
+
+    :root[data-theme="dark"] {
+      --canvas-bg: #121620;
+      --grid-line: rgba(255, 255, 255, 0.05);
+      --bar-bg: #1A202C;
+      --bar-border: #2D3748;
+      --text-main: #F7FAFC;
+      --text-muted: #A0AEC0;
+      
+      --c-proc-fill: #1A283D; --c-proc-stroke: #3182CE; --c-proc-text: #EBF8FF;
+      --c-dec-fill: #3B2E15;  --c-dec-stroke: #D69E2E;  --c-dec-text: #FEFCBF;
+      --c-ok-fill: #143521;   --c-ok-stroke: #38A169;   --c-ok-text: #F0FFF4;
+      --c-err-fill: #3C1C1E;  --c-err-stroke: #E53E3E;  --c-err-text: #FFF5F5;
+      --c-store-fill: #2C1E3D;--c-store-stroke: #805AD5;--c-store-text: #FAF5FF;
+      --c-lane-fill: #171D28; --c-lane-stroke: #2D3748; --c-lane-hdr: #1F2736;
+      --line-color: #718096;
+      --seq-line: #4A5568;
+      --seq-box-fill: #242D3D;
+      --seq-box-stroke: #4A5568;
+    }
+
+    body {
+      background-color: var(--canvas-bg);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      user-select: none;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    /* ── TOPBAR ── */
+    .drawio-topbar {
+      height: 46px;
+      background: var(--bar-bg);
+      border-bottom: 1px solid var(--bar-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      z-index: 50;
+      flex-shrink: 0;
+      gap: 12px;
+    }
+
+    .drawio-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .drawio-logo-badge {
+      background: #0284C7;
+      color: white;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      letter-spacing: 0.05em;
+    }
+
+    .drawio-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .drawio-tag {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(2, 132, 199, 0.15);
+      color: #38BDF8;
+      font-weight: 600;
+    }
+
+    .drawio-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .drawio-btn-group {
+      display: flex;
+      background: var(--canvas-bg);
+      border: 1px solid var(--bar-border);
+      border-radius: 4px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .drawio-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 3px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 120ms ease;
+    }
+
+    .drawio-btn:hover {
+      color: var(--text-main);
+      background: var(--bar-bg);
+    }
+
+    .drawio-btn.active {
+      background: #2563EB;
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .theme-toggle-btn {
+      background: var(--canvas-bg);
+      border: 1px solid var(--bar-border);
+      border-radius: 4px;
+      color: var(--text-main);
+      font-size: 12px;
+      padding: 4px 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 500;
+    }
+
+    /* ── SCENARIO SIMULATOR BAR ── */
+    .drawio-scenarios-bar {
+      background: var(--bar-bg);
+      border-bottom: 1px solid var(--bar-border);
+      padding: 6px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      overflow-x: auto;
+      z-index: 40;
+    }
+
+    .scenario-label {
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+      text-transform: uppercase;
+      font-size: 10.5px;
+      letter-spacing: 0.05em;
+    }
+
+    .sc-chip {
+      background: var(--canvas-bg);
+      border: 1px solid var(--bar-border);
+      border-radius: 14px;
+      padding: 4px 12px;
+      color: var(--text-main);
+      font-size: 11.5px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 150ms ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sc-chip:hover {
+      border-color: #38BDF8;
+      color: #38BDF8;
+    }
+
+    .sc-chip.active {
+      background: #0284C7;
+      border-color: #0284C7;
+      color: #FFFFFF;
+      font-weight: 600;
+      box-shadow: 0 0 10px rgba(2, 132, 199, 0.4);
+    }
+
+    /* ── CANVAS VIEWPORT ── */
+    .drawio-viewport {
+      flex: 1;
+      position: relative;
+      overflow: auto;
+      background-color: var(--canvas-bg);
+      background-image: 
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 20px 20px;
+      cursor: grab;
+    }
+
+    .drawio-viewport:active {
+      cursor: grabbing;
+    }
+
+    .canvas-content {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      min-width: 1880px;
+      min-height: 1320px;
+      padding: 30px;
+    }
+
+    /* ── SWIMLANES (TIER 1: BACKGROUND ONLY, Z-INDEX 1) ── */
+    .drawio-swimlane {
+      position: absolute;
+      border: 1.5px solid var(--c-lane-stroke);
+      background: var(--c-lane-fill);
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .drawio-swimlane-hdr {
+      height: 36px;
+      background: var(--c-lane-hdr);
+      border-bottom: 1.5px solid var(--c-lane-stroke);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-main);
+      border-top-left-radius: 7px;
+      border-top-right-radius: 7px;
+    }
+
+    /* ── SECTION DIVIDERS ── */
+    .section-divider {
+      position: absolute;
+      left: 40px;
+      right: 40px;
+      border-top: 1.5px dashed var(--bar-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .section-badge {
+      background: var(--bar-bg);
+      border: 1px solid var(--bar-border);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 3px 16px;
+      border-radius: 12px;
+      transform: translateY(-50%);
+    }
+
+    /* ── SHAPES (TIER 3: CANVAS LEVEL, Z-INDEX 20) ── */
+    .drawio-shape {
+      position: absolute;
+      border-width: 1.5px;
+      border-style: solid;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8px 12px;
+      font-size: 12px;
+      line-height: 1.35;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+      transition: all 180ms cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 20;
+    }
+
+    .drawio-shape:hover {
+      box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+      transform: translateY(-2px);
+      z-index: 25;
+    }
+
+    .drawio-shape.proc {
+      background: var(--c-proc-fill);
+      border-color: var(--c-proc-stroke);
+      color: var(--c-proc-text);
+      border-radius: 6px;
+    }
+
+    .drawio-shape.ok {
+      background: var(--c-ok-fill);
+      border-color: var(--c-ok-stroke);
+      color: var(--c-ok-text);
+      border-radius: 6px;
+    }
+
+    .drawio-shape.err {
+      background: var(--c-err-fill);
+      border-color: var(--c-err-stroke);
+      color: var(--c-err-text);
+      border-radius: 6px;
+    }
+
+    .drawio-shape.store {
+      background: var(--c-store-fill);
+      border-color: var(--c-store-stroke);
+      color: var(--c-store-text);
+      border-radius: 10px;
+    }
+
+    /* Standard SVG Diamond (No CSS clip-path clipping bugs) */
+    .drawio-diamond {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 20;
+      transition: transform 180ms ease;
+    }
+
+    .drawio-diamond:hover {
+      transform: scale(1.04);
+      z-index: 25;
+    }
+
+    .drawio-diamond svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .diamond-polygon {
+      fill: var(--c-dec-fill);
+      stroke: var(--c-dec-stroke);
+      stroke-width: 1.5;
+      transition: all 180ms ease;
+    }
+
+    .diamond-text {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      color: var(--c-dec-text);
+      padding: 0 16px;
+      pointer-events: none;
+    }
+
+    .shape-title {
+      font-weight: 700;
+      font-size: 12px;
+      margin-bottom: 2px;
+    }
+
+    .shape-desc {
+      font-size: 10px;
+      opacity: 0.9;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* Node Highlight Halos for Scenarios */
+    .drawio-shape.node-highlight,
+    .drawio-diamond.node-highlight {
+      filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.95)) !important;
+      transform: scale(1.05) !important;
+      z-index: 35 !important;
+    }
+    .drawio-shape.node-highlight.blue {
+      border-color: #38BDF8 !important;
+    }
+    .drawio-shape.node-highlight.ok {
+      filter: drop-shadow(0 0 14px rgba(82, 196, 26, 0.95)) !important;
+      border-color: #52C41A !important;
+    }
+    .drawio-shape.node-highlight.err {
+      filter: drop-shadow(0 0 14px rgba(245, 34, 45, 0.95)) !important;
+      border-color: #F5222D !important;
+    }
+    .drawio-shape.node-highlight.warn {
+      filter: drop-shadow(0 0 14px rgba(250, 173, 20, 0.95)) !important;
+      border-color: #FAAD14 !important;
+    }
+
+    .drawio-diamond.node-highlight .diamond-polygon {
+      stroke: #38BDF8 !important;
+      stroke-width: 2.5 !important;
+    }
+    .drawio-diamond.node-highlight.ok .diamond-polygon {
+      stroke: #52C41A !important;
+      stroke-width: 2.5 !important;
+    }
+    .drawio-diamond.node-highlight.err .diamond-polygon {
+      stroke: #F5222D !important;
+      stroke-width: 2.5 !important;
+    }
+    .drawio-diamond.node-highlight.warn .diamond-polygon {
+      stroke: #FAAD14 !important;
+      stroke-width: 2.5 !important;
+    }
+
+    /* ── SVG CONNECTOR OVERLAY (TIER 2: Z-INDEX 10) ── */
+    .drawio-svg-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .drawio-line {
+      fill: none;
+      stroke: var(--line-color);
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: stroke 200ms ease, stroke-width 200ms ease;
+    }
+
+    @keyframes flowPulse {
+      0% { stroke-dashoffset: 40; }
+      100% { stroke-dashoffset: 0; }
+    }
+
+    .drawio-line.active-flow {
+      stroke-dasharray: 8 6 !important;
+      animation: flowPulse 1.2s linear infinite !important;
+      stroke-width: 3.2px !important;
+    }
+
+    .drawio-line.active-flow.blue {
+      stroke: #38BDF8 !important;
+      filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.85));
+    }
+    .drawio-line.active-flow.ok {
+      stroke: #52C41A !important;
+      filter: drop-shadow(0 0 6px rgba(82, 196, 26, 0.85));
+    }
+    .drawio-line.active-flow.err {
+      stroke: #F5222D !important;
+      filter: drop-shadow(0 0 6px rgba(245, 34, 45, 0.85));
+    }
+    .drawio-line.active-flow.warn {
+      stroke: #FAAD14 !important;
+      filter: drop-shadow(0 0 6px rgba(250, 173, 20, 0.85));
+    }
+
+    /* ── EDGE TEXT PILLS (TIER 4: Z-INDEX 22) ── */
+    .edge-pill {
+      position: absolute;
+      background: var(--bar-bg);
+      border: 1px solid var(--bar-border);
+      color: var(--text-main);
+      padding: 3px 9px;
+      font-size: 10.5px;
+      border-radius: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 600;
+      transform: translate(-50%, -50%);
+      z-index: 22;
+      pointer-events: auto;
+      white-space: nowrap;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.25);
+    }
+
+    .edge-pill.yes {
+      border-color: #38A169;
+      color: #68D391;
+    }
+    .edge-pill.no {
+      border-color: #E53E3E;
+      color: #FC8181;
+    }
+    .edge-pill.hit {
+      border-color: #0284C7;
+      color: #38BDF8;
+      background: rgba(2, 132, 199, 0.15);
+    }
+
+    /* ── SEQUENCE VIEW ELEMENTS ── */
+    .seq-actor-box {
+      position: absolute;
+      background: var(--seq-box-fill);
+      border: 1.5px solid var(--seq-box-stroke);
+      color: var(--text-main);
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      padding: 8px 12px;
+      z-index: 20;
+    }
+
+    .seq-lifeline {
+      position: absolute;
+      border-left: 1.5px dashed var(--seq-line);
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .seq-msg-text {
+      position: absolute;
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      color: var(--text-main);
+      transform: translateY(-16px);
+      white-space: nowrap;
+      font-weight: 600;
+      padding: 1px 6px;
+      background: var(--bar-bg);
+      border-radius: 4px;
+      border: 1px solid var(--bar-border);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Topbar -->
+  <header class="drawio-topbar">
+    <div class="drawio-brand">
+      <div class="drawio-logo-badge">FLOW 10</div>
+      <div class="drawio-title">
+        Image Upload, Content-Based Deduplication (SHA-256) & Two-Phase Storage
+        <span class="drawio-tag">SHA-256 Hash · Two-Phase Move · Zero LOH RAM · Sharing Protection</span>
+      </div>
+    </div>
+    <div class="drawio-actions">
+      <div class="drawio-btn-group">
+        <button class="drawio-btn active" id="tab-flow" onclick="switchView('flow')">📐 Flowchart Architecture</button>
+        <button class="drawio-btn" id="tab-seq" onclick="switchView('seq')">⏱️ Sequence Interaction</button>
+      </div>
+      <div class="drawio-btn-group">
+        <button class="drawio-btn" onclick="zoomCanvas(-0.1)">🔍 -</button>
+        <span class="drawio-btn" id="zoom-level" style="cursor: default;">100%</span>
+        <button class="drawio-btn" onclick="zoomCanvas(0.1)">🔍 +</button>
+        <button class="drawio-btn" onclick="resetZoom()">1:1</button>
+      </div>
+      <button class="theme-toggle-btn" onclick="toggleTheme()">🌓 Theme</button>
+    </div>
+  </header>
+
+  <!-- Scenario Simulator Bar -->
+  <div class="drawio-scenarios-bar">
+    <span class="scenario-label">⚡ Mô phỏng kịch bản (Scenario Simulator):</span>
+    <button class="sc-chip active" onclick="playScenario('all', this)">✨ Toàn Bộ Luồng</button>
+    <button class="sc-chip" onclick="playScenario('upload-new', this)">📤 1. Upload ảnh mới (Ghi vào tmp/)</button>
+    <button class="sc-chip" onclick="playScenario('dedup-hit', this)">🎯 2. Trùng ảnh SHA-256 (Bỏ qua ghi đĩa, trả URL cũ)</button>
+    <button class="sc-chip" onclick="playScenario('product-save', this)">💾 3. Lưu sản phẩm & Move vĩnh viễn (Two-Phase Move)</button>
+    <button class="sc-chip" onclick="playScenario('magic-fail', this)">🚫 4. Chặn file giả mạo (Magic Bytes Fail 400)</button>
+    <button class="sc-chip" onclick="playScenario('cleanup-worker', this)">🧹 5. Background Worker dọn ảnh rác (> 24h)</button>
+    <button class="sc-chip" onclick="playScenario('delete-safe', this)">🛡️ 6. Xóa ảnh an toàn (Kiểm tra dùng chung)</button>
+  </div>
+
+  <!-- Main Viewport -->
+  <main class="drawio-viewport" id="viewport">
+    
+    <!-- ═════════ VIEW 1: FLOWCHART CANVAS ═════════ -->
+    <div id="view-flow" class="canvas-content" style="display: block;">
+      
+      <!-- ── TIER 1: BACKGROUND SWIMLANES (Z-INDEX 1) ── -->
+      <div class="drawio-swimlane" style="left: 40px; top: 40px; width: 360px; height: 1240px;">
+        <div class="drawio-swimlane-hdr">1. Client · Admin UI / Storefront</div>
+      </div>
+      <div class="drawio-swimlane" style="left: 430px; top: 40px; width: 400px; height: 1240px;">
+        <div class="drawio-swimlane-hdr">2. API Endpoints & Auth Middleware</div>
+      </div>
+      <div class="drawio-swimlane" style="left: 860px; top: 40px; width: 470px; height: 1240px;">
+        <div class="drawio-swimlane-hdr">3. Storage Engine · Deduplication & IImageStorage</div>
+      </div>
+      <div class="drawio-swimlane" style="left: 1360px; top: 40px; width: 470px; height: 1240px;">
+        <div class="drawio-swimlane-hdr">4. File System & Background Workers</div>
+      </div>
+
+      <!-- ── SECTION DIVIDERS ── -->
+      <div class="section-divider" style="top: 660px;">
+        <span class="section-badge">Giai Đoạn 2: Lưu Thực Thể & Chuyển Ảnh Vĩnh Viễn (Two-Phase Move & DB Commit)</span>
+      </div>
+      <div class="section-divider" style="top: 940px;">
+        <span class="section-badge">Giai Đoạn 3: Tác Vụ Ngầm Dọn Dẹp Ảnh Rác & Xóa An Toàn (Cleanup Worker & Safe Delete)</span>
+      </div>
+
+      <!-- ── TIER 2: SVG CONNECTOR LAYER (Z-INDEX 10) ── -->
+      <svg class="drawio-svg-layer" width="1880" height="1320" viewBox="0 0 1880 1320">
+        <defs>
+          <marker id="m-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="var(--line-color)" />
+          </marker>
+          <marker id="m-arr-blue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#38BDF8" />
+          </marker>
+          <marker id="m-arr-ok" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#52C41A" />
+          </marker>
+          <marker id="m-arr-err" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#F5222D" />
+          </marker>
+          <marker id="m-arr-warn" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#FAAD14" />
+          </marker>
+        </defs>
+
+        <!-- Phase 1: Upload & Deduplication -->
+        <!-- L1: N1 (360, 132) -> N2 (480, 132) -->
+        <path id="line-l1" class="drawio-line" d="M 360 132 L 480 132" marker-end="url(#m-arr)" />
+        <!-- L2: N2 (780, 132) -> N3 (940, 132) -->
+        <path id="line-l2" class="drawio-line" d="M 780 132 L 940 132" marker-end="url(#m-arr)" />
+        <!-- L3: N3 (1100, 164) -> N4 (1100, 210) -->
+        <path id="line-l3" class="drawio-line" d="M 1100 164 L 1100 210" marker-end="url(#m-arr)" />
+        <!-- L4: N4 (1100, 274) -> D1 (1100, 320) -->
+        <path id="line-l4" class="drawio-line" d="M 1100 274 L 1100 320" marker-end="url(#m-arr)" />
+        <!-- L5: D1 (990, 365) -> N5 (780, 365) [Magic Invalid] -->
+        <path id="line-l5" class="drawio-line" d="M 990 365 L 780 365" marker-end="url(#m-arr)" />
+        <!-- L6: D1 (1100, 410) -> D_DEDUP (1100, 440) [Magic Valid -> Check SHA-256] -->
+        <path id="line-l6" class="drawio-line" d="M 1100 410 L 1100 440" marker-end="url(#m-arr)" />
+        <!-- L7: D_DEDUP (980, 485) -> (630, 485) -> N7 (630, 560) [DEDUP HIT: Already exists!] -->
+        <path id="line-l7" class="drawio-line" d="M 980 485 L 630 485 L 630 560" marker-end="url(#m-arr)" />
+        <!-- L8: D_DEDUP (1220, 485) -> N6 (1420, 485) [DEDUP MISS: New Image -> Write tmp] -->
+        <path id="line-l8" class="drawio-line" d="M 1220 485 L 1420 485" marker-end="url(#m-arr)" />
+        <!-- L9: N6 (1595, 517) -> (1595, 592) -> N7 (780, 592) -->
+        <path id="line-l9" class="drawio-line" d="M 1595 517 L 1595 592 L 780 592" marker-end="url(#m-arr)" />
+        <!-- L10: N7 (480, 592) -> N8 (360, 592) -->
+        <path id="line-l10" class="drawio-line" d="M 480 592 L 360 592" marker-end="url(#m-arr)" />
+
+        <!-- Phase 2: Entity Persistence & Move -->
+        <!-- L11: N8 (220, 624) -> N9 (220, 700) -->
+        <path id="line-l11" class="drawio-line" d="M 220 624 L 220 700" marker-end="url(#m-arr)" />
+        <!-- L12: N9 (360, 732) -> N10 (480, 732) -->
+        <path id="line-l12" class="drawio-line" d="M 360 732 L 480 732" marker-end="url(#m-arr)" />
+        <!-- L13: N10 (780, 732) -> D2 (990, 732) -->
+        <path id="line-l13" class="drawio-line" d="M 780 732 L 990 732" marker-end="url(#m-arr)" />
+        <!-- L14: D2 (1210, 732) -> N11 (1420, 732) [In tmp: YES] -->
+        <path id="line-l14" class="drawio-line" d="M 1210 732 L 1420 732" marker-end="url(#m-arr)" />
+        <!-- L15: D2 (1100, 777) -> N12 (1100, 820) [In tmp: NO / Permanent Reused] -->
+        <path id="line-l15" class="drawio-line" d="M 1100 777 L 1100 820" marker-end="url(#m-arr)" />
+        <!-- L16: N11 (1595, 764) -> N13 (1595, 820) -->
+        <path id="line-l16" class="drawio-line" d="M 1595 764 L 1595 820" marker-end="url(#m-arr)" />
+        <!-- L17: N12 (1260, 852) -> N13 (1420, 852) -->
+        <path id="line-l17" class="drawio-line" d="M 1260 852 L 1420 852" marker-end="url(#m-arr)" />
+        <!-- L18: N13 (1595, 884) -> (1595, 915) -> (630, 915) -> N14 (630, 884) -->
+        <path id="line-l18" class="drawio-line" d="M 1595 884 L 1595 915 L 630 915 L 630 884" marker-end="url(#m-arr)" />
+        <!-- L19: N14 (480, 852) -> (360, 852) -->
+        <path id="line-l19" class="drawio-line" d="M 480 852 L 360 852" marker-end="url(#m-arr)" />
+
+        <!-- Phase 3: Cleanup Worker & Safe Delete -->
+        <!-- L20: N15 (1595, 1044) -> D3 (1595, 1090) -->
+        <path id="line-l20" class="drawio-line" d="M 1595 1044 L 1595 1090" marker-end="url(#m-arr)" />
+        <!-- L21: D3 (1485, 1135) -> N16 (1260, 1135) [Age > 24h: YES] -->
+        <path id="line-l21" class="drawio-line" d="M 1485 1135 L 1260 1135" marker-end="url(#m-arr)" />
+        <!-- L22: N18 (360, 1012) -> N17 (480, 1012) -->
+        <path id="line-l22" class="drawio-line" d="M 360 1012 L 480 1012" marker-end="url(#m-arr)" />
+        <!-- L23: N17 (630, 1044) -> D4 (630, 1090) -->
+        <path id="line-l23" class="drawio-line" d="M 630 1044 L 630 1090" marker-end="url(#m-arr)" />
+        <!-- L24: D4 (740, 1135) -> N16 (940, 1135) [Not Shared: Delete Physical File] -->
+        <path id="line-l24" class="drawio-line" d="M 740 1135 L 940 1135" marker-end="url(#m-arr)" />
+        <!-- L25: D4 (630, 1180) -> (630, 1232) -> N19 (940, 1232) [Is Shared: Keep Physical File] -->
+        <path id="line-l25" class="drawio-line" d="M 630 1180 L 630 1232 L 940 1232" marker-end="url(#m-arr)" />
+      </svg>
+
+      <!-- ── TIER 4: EDGE TEXT PILLS (Z-INDEX 22) ── -->
+      <div class="edge-pill" style="left: 420px; top: 132px;">POST multipart</div>
+      <div class="edge-pill" style="left: 860px; top: 132px;">MediatR Command</div>
+      <div class="edge-pill" style="left: 1100px; top: 187px;">SaveAsync(file, "tmp")</div>
+      <div class="edge-pill" style="left: 1100px; top: 297px;">Stream 16 bytes</div>
+      <div class="edge-pill no" style="left: 885px; top: 365px;">CHỮ KÝ SAI</div>
+      <div class="edge-pill yes" style="left: 1100px; top: 425px;">MAGIC OK → BĂM SHA-256</div>
+      <div class="edge-pill hit" style="left: 785px; top: 485px;">🎯 TRÙNG MÃ HASH (Bỏ qua ghi đĩa, trả URL cũ)</div>
+      <div class="edge-pill no" style="left: 1320px; top: 485px;">ẢNH MỚI (Chưa có trên server)</div>
+      <div class="edge-pill" style="left: 1187px; top: 592px;">Ghi đĩa tmp OK (Zero LOH RAM)</div>
+      <div class="edge-pill" style="left: 420px; top: 592px;">200 OK Json</div>
+      <div class="edge-pill" style="left: 220px; top: 662px;">Lưu Form</div>
+      <div class="edge-pill" style="left: 420px; top: 732px;">POST/PUT Payload</div>
+      <div class="edge-pill" style="left: 885px; top: 732px;">ExtractRelativePath</div>
+      <div class="edge-pill yes" style="left: 1315px; top: 732px;">CÓ (Ảnh mới tmp/)</div>
+      <div class="edge-pill no" style="left: 1100px; top: 798px;">KHÔNG (Ảnh vĩnh viễn)</div>
+      <div class="edge-pill" style="left: 1595px; top: 792px;">File.Move hoàn tất</div>
+      <div class="edge-pill" style="left: 1340px; top: 852px;">Giữ nguyên Entity Url</div>
+      <div class="edge-pill" style="left: 1112px; top: 915px;">Commit Transaction OK</div>
+      <div class="edge-pill" style="left: 420px; top: 852px;">201 Created</div>
+      <div class="edge-pill" style="left: 1595px; top: 1067px;">Quét định kỳ 6h</div>
+      <div class="edge-pill yes" style="left: 1372px; top: 1135px;">File cũ > 24h</div>
+      <div class="edge-pill" style="left: 420px; top: 1012px;">DELETE ?path=...</div>
+      <div class="edge-pill" style="left: 630px; top: 1067px;">Kiểm tra DB IsShared</div>
+      <div class="edge-pill yes" style="left: 840px; top: 1135px;">KHÔNG DÙNG CHUNG (Xóa đĩa)</div>
+      <div class="edge-pill no" style="left: 785px; top: 1232px;">ĐANG DÙNG CHUNG (Bảo vệ file)</div>
+
+      <!-- ── TIER 3: SHAPES & NODES (Z-INDEX 20) ── -->
+      
+      <!-- Phase 1: Upload & Deduplication -->
+      <div id="node-n1" class="drawio-shape proc" style="left: 80px; top: 100px; width: 280px; height: 64px;">
+        <div class="shape-title">Admin Dashboard / Storefront</div>
+        <div class="shape-desc">Chọn file ảnh (Drag & Drop / File Input)</div>
+      </div>
+
+      <div id="node-n2" class="drawio-shape proc" style="left: 480px; top: 100px; width: 300px; height: 64px;">
+        <div class="shape-title">POST /api/v1/uploads/tmp</div>
+        <div class="shape-desc">Check Auth + Permission: Products.Create</div>
+      </div>
+
+      <div id="node-n3" class="drawio-shape proc" style="left: 940px; top: 100px; width: 320px; height: 64px;">
+        <div class="shape-title">UploadTempImage.Handler</div>
+        <div class="shape-desc">Lặp danh sách file, gọi IImageStorage.SaveAsync</div>
+      </div>
+
+      <div id="node-n4" class="drawio-shape proc" style="left: 940px; top: 210px; width: 320px; height: 64px;">
+        <div class="shape-title">LocalImageStorage.SaveAsync()</div>
+        <div class="shape-desc">Check File.Length <= 10MB & Allowed MimeTypes</div>
+      </div>
+
+      <!-- Decision Diamond D1: Magic Bytes -->
+      <div id="node-d1" class="drawio-diamond" style="left: 990px; top: 320px; width: 220px; height: 90px;">
+        <svg viewBox="0 0 220 90">
+          <polygon class="diamond-polygon" points="110,2 218,45 110,88 2,45" />
+        </svg>
+        <div class="diamond-text">
+          <div class="shape-title">Check Magic Bytes</div>
+          <div class="shape-desc">JPEG: FFD8 | PNG: 89504E47 | WEBP: RIFF</div>
+        </div>
+      </div>
+
+      <div id="node-n5" class="drawio-shape err" style="left: 480px; top: 333px; width: 300px; height: 64px;">
+        <div class="shape-title">400 Bad Request</div>
+        <div class="shape-desc">Chặn file giả mạo: "Invalid file signature"</div>
+      </div>
+
+      <!-- Decision Diamond D_DEDUP: SHA-256 Check -->
+      <div id="node-d-dedup" class="drawio-diamond" style="left: 980px; top: 440px; width: 240px; height: 90px;">
+        <svg viewBox="0 0 240 90">
+          <polygon class="diamond-polygon" points="120,2 238,45 120,88 2,45" />
+        </svg>
+        <div class="diamond-text">
+          <div class="shape-title">Đã có mã SHA-256?</div>
+          <div class="shape-desc">Quét đĩa: EnumerateFiles(fileHash.*)</div>
+        </div>
+      </div>
+
+      <div id="node-n6" class="drawio-shape ok" style="left: 1420px; top: 453px; width: 350px; height: 64px;">
+        <div class="shape-title">Ghi FileStream vào uploads/tmp/{hash}.ext</div>
+        <div class="shape-desc">Tên theo SHA-256 (Zero LOH RAM Allocation)</div>
+      </div>
+
+      <div id="node-n7" class="drawio-shape ok" style="left: 480px; top: 560px; width: 300px; height: 64px;">
+        <div class="shape-title">200 OK ImageStoredResult</div>
+        <div class="shape-desc">Trả về Url (URL vĩnh viễn nếu trùng, URL tmp nếu mới)</div>
+      </div>
+
+      <div id="node-n8" class="drawio-shape proc" style="left: 80px; top: 560px; width: 280px; height: 64px;">
+        <div class="shape-title">Frontend Form Preview</div>
+        <div class="shape-desc">Xem trước ảnh trên form Admin trước khi Lưu</div>
+      </div>
+
+      <!-- Phase 2: Persistence & Move -->
+      <div id="node-n9" class="drawio-shape proc" style="left: 80px; top: 700px; width: 280px; height: 64px;">
+        <div class="shape-title">Admin Submit Product / Category</div>
+        <div class="shape-desc">Gửi payload kèm danh sách Images (URL)</div>
+      </div>
+
+      <div id="node-n10" class="drawio-shape proc" style="left: 480px; top: 700px; width: 300px; height: 64px;">
+        <div class="shape-title">CreateProduct / CreateCategory</div>
+        <div class="shape-desc">BeginTransactionAsync() + Insert Product/Category</div>
+      </div>
+
+      <!-- Decision Diamond D2 -->
+      <div id="node-d2" class="drawio-diamond" style="left: 990px; top: 687px; width: 220px; height: 90px;">
+        <svg viewBox="0 0 220 90">
+          <polygon class="diamond-polygon" points="110,2 218,45 110,88 2,45" />
+        </svg>
+        <div class="diamond-text">
+          <div class="shape-title">URL trong tmp/?</div>
+          <div class="shape-desc">storage.ExtractRelativePath().StartsWith("tmp/")</div>
+        </div>
+      </div>
+
+      <div id="node-n11" class="drawio-shape store" style="left: 1420px; top: 700px; width: 350px; height: 64px;">
+        <div class="shape-title">IImageStorage.MoveAsync()</div>
+        <div class="shape-desc">Di chuyển: tmp/... -> products/{id}/... (hoặc categories/{id})</div>
+      </div>
+
+      <div id="node-n12" class="drawio-shape proc" style="left: 940px; top: 820px; width: 320px; height: 64px;">
+        <div class="shape-title">Giữ nguyên URL hiện tại</div>
+        <div class="shape-desc">Ảnh đã nằm vĩnh viễn (do Deduplication tái sử dụng)</div>
+      </div>
+
+      <div id="node-n13" class="drawio-shape ok" style="left: 1420px; top: 820px; width: 350px; height: 64px;">
+        <div class="shape-title">Commit Transaction & Save DB</div>
+        <div class="shape-desc">Lưu URL vĩnh viễn vào ProductImages / Category.ImageUrl</div>
+      </div>
+
+      <div id="node-n14" class="drawio-shape ok" style="left: 480px; top: 820px; width: 300px; height: 64px;">
+        <div class="shape-title">201 Created / 200 OK</div>
+        <div class="shape-desc">Storefront chỉ tải 100% ảnh từ URL vĩnh viễn</div>
+      </div>
+
+      <!-- Phase 3: Cleanup & Safe Delete -->
+      <div id="node-n15" class="drawio-shape proc" style="left: 1420px; top: 980px; width: 350px; height: 64px;">
+        <div class="shape-title">TempImageCleanupService (Worker)</div>
+        <div class="shape-desc">BackgroundService định kỳ mỗi 6 tiếng quét tmp</div>
+      </div>
+
+      <!-- Decision Diamond D3 -->
+      <div id="node-d3" class="drawio-diamond" style="left: 1485px; top: 1090px; width: 220px; height: 90px;">
+        <svg viewBox="0 0 220 90">
+          <polygon class="diamond-polygon" points="110,2 218,45 110,88 2,45" />
+        </svg>
+        <div class="diamond-text">
+          <div class="shape-title">CreationTime > 24h?</div>
+          <div class="shape-desc">Quét file trong wwwroot/uploads/tmp</div>
+        </div>
+      </div>
+
+      <div id="node-n16" class="drawio-shape err" style="left: 940px; top: 1103px; width: 320px; height: 64px;">
+        <div class="shape-title">Xóa File Trên Đĩa & Ghi Log</div>
+        <div class="shape-desc">File.Delete() giải phóng dung lượng, chống đầy đĩa</div>
+      </div>
+
+      <div id="node-n17" class="drawio-shape proc" style="left: 480px; top: 980px; width: 300px; height: 64px;">
+        <div class="shape-title">DELETE /api/v1/uploads?path=...</div>
+        <div class="shape-desc">Check Auth: Products.Delete | storage.DeleteAsync()</div>
+      </div>
+
+      <div id="node-n18" class="drawio-shape proc" style="left: 80px; top: 980px; width: 280px; height: 64px;">
+        <div class="shape-title">Admin Xóa Ảnh Sản Phẩm</div>
+        <div class="shape-desc">Bấm nút xóa trên Admin UI, kích hoạt Delete API</div>
+      </div>
+
+      <!-- Decision Diamond D4: Deduplication Sharing Safety -->
+      <div id="node-d4" class="drawio-diamond" style="left: 520px; top: 1090px; width: 220px; height: 90px;">
+        <svg viewBox="0 0 220 90">
+          <polygon class="diamond-polygon" points="110,2 218,45 110,88 2,45" />
+        </svg>
+        <div class="diamond-text">
+          <div class="shape-title">Có đang dùng chung?</div>
+          <div class="shape-desc">db.ProductImages.Any(Url == img.Url)</div>
+        </div>
+      </div>
+
+      <div id="node-n19" class="drawio-shape ok" style="left: 940px; top: 1200px; width: 320px; height: 64px;">
+        <div class="shape-title">Bỏ Qua Xóa Vật Lý (Giữ File Đĩa)</div>
+        <div class="shape-desc">Bảo vệ ảnh vì sản phẩm/danh mục khác vẫn đang hiển thị</div>
+      </div>
+
+    </div>
+
+    <!-- ═════════ VIEW 2: SEQUENCE DIAGRAM CANVAS ═════════ -->
+    <div id="view-seq" class="canvas-content" style="display: none; min-width: 1750px; min-height: 950px;">
+      
+      <!-- Sequence Actors -->
+      <div class="seq-actor-box" style="left: 50px; top: 40px; width: 170px;">Admin Browser</div>
+      <div class="seq-actor-box" style="left: 380px; top: 40px; width: 200px;">Uploads Endpoint</div>
+      <div class="seq-actor-box" style="left: 730px; top: 40px; width: 210px;">LocalImageStorage Core</div>
+      <div class="seq-actor-box" style="left: 1080px; top: 40px; width: 210px;">File System (uploads/)</div>
+      <div class="seq-actor-box" style="left: 1430px; top: 40px; width: 210px;">Database (ECommerceDb)</div>
+
+      <!-- Lifelines -->
+      <div class="seq-lifeline" style="left: 135px; top: 85px; height: 820px;"></div>
+      <div class="seq-lifeline" style="left: 480px; top: 85px; height: 820px;"></div>
+      <div class="seq-lifeline" style="left: 835px; top: 85px; height: 820px;"></div>
+      <div class="seq-lifeline" style="left: 1185px; top: 85px; height: 820px;"></div>
+      <div class="seq-lifeline" style="left: 1535px; top: 85px; height: 820px;"></div>
+
+      <!-- Sequence SVG Message Arrows -->
+      <svg class="drawio-svg-layer" width="1750" height="920">
+        <defs>
+          <marker id="s-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#38BDF8" />
+          </marker>
+          <marker id="s-arr-ok" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#52C41A" />
+          </marker>
+          <marker id="s-arr-err" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#F5222D" />
+          </marker>
+        </defs>
+
+        <!-- Msg 1: Client -> Endpoint (Upload Temp) -->
+        <line x1="135" y1="130" x2="480" y2="130" stroke="#38BDF8" stroke-width="2" marker-end="url(#s-arr)" />
+        <!-- Msg 2: Endpoint -> LocalImageStorage (SaveAsync) -->
+        <line x1="480" y1="180" x2="835" y2="180" stroke="#38BDF8" stroke-width="2" marker-end="url(#s-arr)" />
+        <!-- Msg 3: LocalImageStorage -> LocalImageStorage (Magic Bytes + SHA-256) -->
+        <path d="M 835 220 L 880 220 L 880 250 L 835 250" fill="none" stroke="#38BDF8" stroke-width="2" marker-end="url(#s-arr)" />
+        <!-- Msg 4: LocalImageStorage -> File System (Deduplication Check: EnumerateFiles(hash.*)) -->
+        <line x1="835" y1="290" x2="1185" y2="290" stroke="#38BDF8" stroke-width="2" marker-end="url(#s-arr)" />
+        <!-- Msg 5: [TRÙNG ẢNH]: File System -> LocalImageStorage (Hit -> Return existing URL) -->
+        <line x1="1185" y1="330" x2="835" y2="330" stroke="#0284C7" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#s-arr)" />
+        <!-- Msg 6: [ẢNH MỚI]: LocalImageStorage -> File System (Stream Copy to uploads/tmp/{hash}.ext) -->
+        <line x1="835" y1="380" x2="1185" y2="380" stroke="#52C41A" stroke-width="2" marker-end="url(#s-arr-ok)" />
+        <!-- Msg 7: LocalImageStorage -> Endpoint (ImageStoredResult) -->
+        <line x1="835" y1="430" x2="480" y2="430" stroke="#52C41A" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#s-arr-ok)" />
+        <!-- Msg 8: Endpoint -> Client (200 OK - Form Preview) -->
+        <line x1="480" y1="470" x2="135" y2="470" stroke="#52C41A" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#s-arr-ok)" />
+
+        <!-- Phase 2: Save Product -->
+        <!-- Msg 9: Client -> Endpoint (CreateProduct Form Submit with Image URLs) -->
+        <line x1="135" y1="540" x2="480" y2="540" stroke="#38BDF8" stroke-width="2" marker-end="url(#s-arr)" />
+        <!-- Msg 10: Endpoint -> Database (Begin Transaction & Insert Entity) -->
+        <line x1="480" y1="580" x2="1535" y2="580" stroke="#38BDF8" stroke-width="2" marker-end="url(#s-arr)" />
+        <!-- Msg 11: Endpoint -> LocalImageStorage (MoveAsync: If URL in tmp/) -->
+        <line x1="480" y1="630" x2="835" y2="630" stroke="#38BDF8" stroke-width="2" marker-end="url(#s-arr)" />
+        <!-- Msg 12: LocalImageStorage -> File System (File.Move) -->
+        <line x1="835" y1="670" x2="1185" y2="670" stroke="#38BDF8" stroke-width="2" marker-end="url(#s-arr)" />
+        <!-- Msg 13: Endpoint -> Database (Save ProductImages with Permanent URLs & Commit) -->
+        <line x1="480" y1="720" x2="1535" y2="720" stroke="#52C41A" stroke-width="2" marker-end="url(#s-arr-ok)" />
+        <!-- Msg 14: Endpoint -> Client (201 Created - Public Ready) -->
+        <line x1="480" y1="770" x2="135" y2="770" stroke="#52C41A" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#s-arr-ok)" />
+      </svg>
+
+      <!-- Message labels -->
+      <div class="seq-msg-text" style="left: 200px; top: 125px;">1. POST /api/v1/uploads/tmp (files)</div>
+      <div class="seq-msg-text" style="left: 530px; top: 175px;">2. SaveAsync(file, "tmp")</div>
+      <div class="seq-msg-text" style="left: 890px; top: 235px;">3. Validate Magic Bytes & Compute SHA-256 Hash</div>
+      <div class="seq-msg-text" style="left: 890px; top: 285px;">4. Deduplication Check: EnumerateFiles(fileHash.*)</div>
+      <div class="seq-msg-text" style="left: 890px; top: 325px;">5. [TRÙNG ẢNH]: Hit! Bỏ qua ghi đĩa, trả URL cũ</div>
+      <div class="seq-msg-text" style="left: 890px; top: 375px;">6. [ẢNH MỚI]: Stream copy vào uploads/tmp/{hash}.ext</div>
+      <div class="seq-msg-text" style="left: 550px; top: 425px;">7. ImageStoredResult(Url, Path)</div>
+      <div class="seq-msg-text" style="left: 190px; top: 465px;">8. 200 OK (Render Preview trên Form Admin)</div>
+
+      <div class="seq-msg-text" style="left: 170px; top: 535px;">9. POST /api/v1/products (Form Submit with Image URLs)</div>
+      <div class="seq-msg-text" style="left: 650px; top: 575px;">10. BeginTransaction & INSERT Product Entity</div>
+      <div class="seq-msg-text" style="left: 520px; top: 625px;">11. MoveAsync(ExtractRelativePath, "products/{id}")</div>
+      <div class="seq-msg-text" style="left: 920px; top: 665px;">12. File.Move(tmp -> products/{id}/fileName)</div>
+      <div class="seq-msg-text" style="left: 680px; top: 715px;">13. INSERT ProductImages (100% Permanent URL) & Commit</div>
+      <div class="seq-msg-text" style="left: 220px; top: 765px;">14. 201 Created (Storefront chỉ lấy URL vĩnh viễn)</div>
+
+    </div>
+
+  </main>
+
+  <script>
+    // THEME TOGGLE
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+    }
+
+    // VIEW SWITCHER
+    function switchView(mode) {
+      const flowView = document.getElementById('view-flow');
+      const seqView = document.getElementById('view-seq');
+      const btnFlow = document.getElementById('tab-flow');
+      const btnSeq = document.getElementById('tab-seq');
+
+      if (mode === 'flow') {
+        flowView.style.display = 'block';
+        seqView.style.display = 'none';
+        btnFlow.classList.add('active');
+        btnSeq.classList.remove('active');
+      } else {
+        flowView.style.display = 'none';
+        seqView.style.display = 'block';
+        btnFlow.classList.remove('active');
+        btnSeq.classList.add('active');
+      }
+    }
+
+    // PAN AND ZOOM ENGINE
+    let currentZoom = 1.0;
+    const viewport = document.getElementById('viewport');
+
+    function applyZoom() {
+      const flow = document.getElementById('view-flow');
+      const seq = document.getElementById('view-seq');
+      flow.style.transform = `scale(${currentZoom})`;
+      seq.style.transform = `scale(${currentZoom})`;
+      document.getElementById('zoom-level').innerText = `${Math.round(currentZoom * 100)}%`;
+    }
+
+    function zoomCanvas(delta) {
+      currentZoom = Math.min(Math.max(currentZoom + delta, 0.4), 2.2);
+      applyZoom();
+    }
+
+    function resetZoom() {
+      currentZoom = 1.0;
+      applyZoom();
+    }
+
+    // Mouse Pan Dragging
+    let isPanning = false;
+    let startX = 0, startY = 0;
+    let scrollLeft = 0, scrollTop = 0;
+
+    viewport.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.drawio-shape') || e.target.closest('.drawio-diamond') || e.target.closest('.sc-chip')) return;
+      isPanning = true;
+      startX = e.pageX - viewport.offsetLeft;
+      startY = e.pageY - viewport.offsetTop;
+      scrollLeft = viewport.scrollLeft;
+      scrollTop = viewport.scrollTop;
+    });
+
+    window.addEventListener('mouseup', () => { isPanning = false; });
+    viewport.addEventListener('mouseleave', () => { isPanning = false; });
+
+    viewport.addEventListener('mousemove', (e) => {
+      if (!isPanning) return;
+      e.preventDefault();
+      const x = e.pageX - viewport.offsetLeft;
+      const y = e.pageY - viewport.offsetTop;
+      viewport.scrollLeft = scrollLeft - (x - startX);
+      viewport.scrollTop = scrollTop - (y - startY);
+    });
+
+    // SCENARIO SIMULATOR
+    function playScenario(scenario, btn) {
+      document.querySelectorAll('.sc-chip').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+
+      // Clear all active flows and glowing halos
+      document.querySelectorAll('.drawio-line').forEach(l => {
+        l.classList.remove('active-flow', 'blue', 'ok', 'err', 'warn');
+        l.setAttribute('marker-end', 'url(#m-arr)');
+      });
+      document.querySelectorAll('.drawio-shape, .drawio-diamond').forEach(n => {
+        n.classList.remove('node-highlight', 'blue', 'ok', 'err', 'warn');
+      });
+
+      const activateLine = (id, type) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.add('active-flow', type);
+          el.setAttribute('marker-end', `url(#m-arr-${type})`);
+        }
+      };
+
+      const highlightNode = (id, type) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('node-highlight', type);
+      };
+
+      if (scenario === 'all') {
+        ['line-l1', 'line-l2', 'line-l3', 'line-l4', 'line-l6', 'line-l8', 'line-l9', 'line-l10', 'line-l11', 'line-l12', 'line-l13', 'line-l14', 'line-l16', 'line-l18', 'line-l19', 'line-l20', 'line-l21', 'line-l22', 'line-l23', 'line-l24'].forEach(id => activateLine(id, 'blue'));
+        ['node-n1', 'node-n2', 'node-n3', 'node-n4', 'node-d1', 'node-d-dedup', 'node-n6', 'node-n7', 'node-n8', 'node-n9', 'node-n10', 'node-d2', 'node-n11', 'node-n13', 'node-n14', 'node-n15', 'node-d3', 'node-n16', 'node-n17', 'node-n18', 'node-d4'].forEach(id => highlightNode(id, 'blue'));
+      }
+      else if (scenario === 'upload-new') {
+        ['line-l1', 'line-l2', 'line-l3', 'line-l4', 'line-l6', 'line-l8', 'line-l9', 'line-l10'].forEach(id => activateLine(id, 'ok'));
+        ['node-n1', 'node-n2', 'node-n3', 'node-n4', 'node-d1', 'node-d-dedup', 'node-n6', 'node-n7', 'node-n8'].forEach(id => highlightNode(id, 'ok'));
+      }
+      else if (scenario === 'dedup-hit') {
+        ['line-l1', 'line-l2', 'line-l3', 'line-l4', 'line-l6', 'line-l7', 'line-l10'].forEach(id => activateLine(id, 'blue'));
+        ['node-n1', 'node-n2', 'node-n3', 'node-n4', 'node-d1', 'node-d-dedup', 'node-n7', 'node-n8'].forEach(id => highlightNode(id, 'blue'));
+      }
+      else if (scenario === 'product-save') {
+        ['line-l11', 'line-l12', 'line-l13', 'line-l14', 'line-l16', 'line-l18', 'line-l19'].forEach(id => activateLine(id, 'ok'));
+        ['node-n8', 'node-n9', 'node-n10', 'node-d2', 'node-n11', 'node-n13', 'node-n14'].forEach(id => highlightNode(id, 'ok'));
+      }
+      else if (scenario === 'magic-fail') {
+        ['line-l1', 'line-l2', 'line-l3', 'line-l4', 'line-l5'].forEach(id => activateLine(id, 'err'));
+        ['node-n1', 'node-n2', 'node-n3', 'node-n4', 'node-d1', 'node-n5'].forEach(id => highlightNode(id, 'err'));
+      }
+      else if (scenario === 'cleanup-worker') {
+        ['line-l20', 'line-l21'].forEach(id => activateLine(id, 'warn'));
+        ['node-n15', 'node-d3', 'node-n16'].forEach(id => highlightNode(id, 'warn'));
+      }
+      else if (scenario === 'delete-safe') {
+        ['line-l22', 'line-l23', 'line-l24', 'line-l25'].forEach(id => activateLine(id, 'warn'));
+        ['node-n18', 'node-n17', 'node-d4', 'node-n16', 'node-n19'].forEach(id => highlightNode(id, 'warn'));
+      }
+    }
+
+    // Initialize all flow on load
+    window.addEventListener('DOMContentLoaded', () => {
+      playScenario('all', document.querySelector('.sc-chip.active'));
+    });
+  </script>
+</body>
+</html>

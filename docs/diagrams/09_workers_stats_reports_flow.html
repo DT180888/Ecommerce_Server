@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Background Workers & Reports Architecture · Diagrams.net Edition</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root[data-theme="light"] {
+      --canvas-bg: #FFFFFF;
+      --grid-line: #E5E7EB;
+      --bar-bg: #F8F9FA;
+      --bar-border: #D1D5DB;
+      --text-main: #1F2937;
+      --text-muted: #6B7280;
+      
+      --c-proc-fill: #DAE8FC; --c-proc-stroke: #6C8EBF; --c-proc-text: #000000;
+      --c-dec-fill: #FFF2CC;  --c-dec-stroke: #D6B656;  --c-dec-text: #000000;
+      --c-ok-fill: #D5E8D4;   --c-ok-stroke: #82B366;   --c-ok-text: #000000;
+      --c-err-fill: #F8CECC;  --c-err-stroke: #B85450;  --c-err-text: #000000;
+      --c-store-fill: #E1D5E7;--c-store-stroke: #9673A6;--c-store-text: #000000;
+      --c-lane-fill: #F5F5F5; --c-lane-stroke: #B3B3B3; --c-lane-hdr: #E6E6E6;
+      --line-color: #666666;
+      --seq-line: #9CA3AF;
+      --seq-box-fill: #F3F4F6;
+      --seq-box-stroke: #D1D5DB;
+    }
+
+    :root[data-theme="dark"] {
+      --canvas-bg: #1E1E1E;
+      --grid-line: rgba(255, 255, 255, 0.05);
+      --bar-bg: #252526;
+      --bar-border: #3C3C3C;
+      --text-main: #F3F4F6;
+      --text-muted: #9CA3AF;
+      
+      --c-proc-fill: #1B2838; --c-proc-stroke: #4A90E2; --c-proc-text: #E1F5FE;
+      --c-dec-fill: #3D3215;  --c-dec-stroke: #FAAD14;  --c-dec-text: #FFE58F;
+      --c-ok-fill: #193322;   --c-ok-stroke: #52C41A;   --c-ok-text: #D9F7BE;
+      --c-err-fill: #3A1D1D;  --c-err-stroke: #F5222D;  --c-err-text: #FFCCC7;
+      --c-store-fill: #2D1C3A;--c-store-stroke: #722ED1;--c-store-text: #EFDBFF;
+      --c-lane-fill: #242424; --c-lane-stroke: #444444; --c-lane-hdr: #2D2D2D;
+      --line-color: #888888;
+      --seq-line: #4B5563;
+      --seq-box-fill: #2A2A2A;
+      --seq-box-stroke: #444444;
+    }
+
+    body {
+      background-color: var(--canvas-bg);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      user-select: none;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    /* ── DRAW.IO WORKSTATION TOPBAR ── */
+    .drawio-topbar {
+      height: 44px;
+      background: var(--bar-bg);
+      border-bottom: 1px solid var(--bar-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      z-index: 50;
+      flex-shrink: 0;
+      gap: 12px;
+    }
+
+    .drawio-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .drawio-logo-badge {
+      background: #F08705;
+      color: white;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 3px;
+      letter-spacing: 0.05em;
+    }
+
+    .drawio-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .drawio-tag {
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 4px;
+      background: rgba(240, 135, 5, 0.15);
+      color: #F08705;
+      font-weight: 500;
+    }
+
+    .drawio-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .drawio-btn-group {
+      display: flex;
+      background: var(--canvas-bg);
+      border: 1px solid var(--bar-border);
+      border-radius: 4px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .drawio-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 3px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 120ms ease;
+    }
+
+    .drawio-btn:hover {
+      color: var(--text-main);
+      background: var(--bar-bg);
+    }
+
+    .drawio-btn.active {
+      background: #2563EB;
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .theme-toggle-btn {
+      background: var(--canvas-bg);
+      border: 1px solid var(--bar-border);
+      border-radius: 4px;
+      color: var(--text-main);
+      font-size: 12px;
+      padding: 4px 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 500;
+    }
+
+    .theme-toggle-btn:hover {
+      background: var(--bar-bg);
+    }
+
+    /* ── SCENARIO SIMULATOR BAR ── */
+    .drawio-scenarios-bar {
+      background: var(--bar-bg);
+      border-bottom: 1px solid var(--bar-border);
+      padding: 6px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      overflow-x: auto;
+      z-index: 40;
+    }
+
+    .scenario-label {
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      text-transform: uppercase;
+      font-size: 10px;
+      letter-spacing: 0.05em;
+    }
+
+    .sc-chip {
+      background: var(--canvas-bg);
+      border: 1px solid var(--bar-border);
+      border-radius: 14px;
+      padding: 3px 12px;
+      color: var(--text-main);
+      font-size: 11px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 150ms ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .sc-chip:hover {
+      border-color: #3B82F6;
+      color: #3B82F6;
+    }
+
+    .sc-chip.active {
+      background: #1D4ED8;
+      border-color: #1D4ED8;
+      color: #FFFFFF;
+      font-weight: 600;
+      box-shadow: 0 0 10px rgba(37, 99, 235, 0.4);
+    }
+
+    /* ── CANVAS VIEWPORT ── */
+    .drawio-viewport {
+      flex: 1;
+      position: relative;
+      overflow: auto;
+      background-color: var(--canvas-bg);
+      background-image: 
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 20px 20px;
+      cursor: grab;
+    }
+
+    .drawio-viewport:active {
+      cursor: grabbing;
+    }
+
+    .canvas-content {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      min-width: 1800px;
+      min-height: 900px;
+      padding: 30px;
+    }
+
+    /* ── DRAW.IO SWIMLANES ── */
+    .drawio-swimlane {
+      position: absolute;
+      border: 1.5px solid var(--c-lane-stroke);
+      background: var(--c-lane-fill);
+      border-radius: 6px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .drawio-swimlane-hdr {
+      height: 32px;
+      background: var(--c-lane-hdr);
+      border-bottom: 1px solid var(--c-lane-stroke);
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-main);
+      border-top-left-radius: 5px;
+      border-top-right-radius: 5px;
+    }
+
+    /* ── DRAW.IO SHAPES ── */
+    .drawio-shape {
+      position: absolute;
+      border-width: 1.5px;
+      border-style: solid;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 10px;
+      font-size: 12px;
+      line-height: 1.35;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+      transition: all 180ms cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 20;
+    }
+
+    .drawio-shape:hover {
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+      transform: translateY(-2px);
+      z-index: 25;
+    }
+
+    .drawio-shape.proc {
+      background: var(--c-proc-fill);
+      border-color: var(--c-proc-stroke);
+      color: var(--c-proc-text);
+      border-radius: 5px;
+    }
+
+    .drawio-shape.dec {
+      background: var(--c-dec-fill);
+      border-color: var(--c-dec-stroke);
+      color: var(--c-dec-text);
+      clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+      padding: 16px 20px;
+      font-weight: 600;
+    }
+
+    .drawio-shape.ok {
+      background: var(--c-ok-fill);
+      border-color: var(--c-ok-stroke);
+      color: var(--c-ok-text);
+      border-radius: 5px;
+    }
+
+    .drawio-shape.err {
+      background: var(--c-err-fill);
+      border-color: var(--c-err-stroke);
+      color: var(--c-err-text);
+      border-radius: 5px;
+    }
+
+    .drawio-shape.store {
+      background: var(--c-store-fill);
+      border-color: var(--c-store-stroke);
+      color: var(--c-store-text);
+      border-radius: 12px;
+    }
+
+    /* Node Highlight Halos for Scenarios */
+    .drawio-shape.node-highlight {
+      filter: drop-shadow(0 0 14px rgba(59, 130, 246, 0.95)) !important;
+      transform: scale(1.05) !important;
+      border-color: #3B82F6 !important;
+      z-index: 35 !important;
+    }
+    .drawio-shape.node-highlight.ok {
+      filter: drop-shadow(0 0 14px rgba(82, 196, 26, 0.95)) !important;
+      border-color: #52C41A !important;
+    }
+    .drawio-shape.node-highlight.err {
+      filter: drop-shadow(0 0 14px rgba(245, 34, 45, 0.95)) !important;
+      border-color: #F5222D !important;
+    }
+    .drawio-shape.node-highlight.warn {
+      filter: drop-shadow(0 0 14px rgba(250, 173, 20, 0.95)) !important;
+      border-color: #FAAD14 !important;
+    }
+
+    .shape-title {
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .shape-desc {
+      font-size: 10.5px;
+      opacity: 0.85;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* ── SVG CONNECTOR OVERLAY ── */
+    .drawio-svg-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .drawio-line {
+      fill: none;
+      stroke: var(--line-color);
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: stroke 200ms ease, stroke-width 200ms ease;
+    }
+
+    @keyframes flowPulse {
+      0% { stroke-dashoffset: 40; }
+      100% { stroke-dashoffset: 0; }
+    }
+
+    .drawio-line.active-flow {
+      stroke-dasharray: 8 6 !important;
+      animation: flowPulse 1.2s linear infinite !important;
+      stroke-width: 3.2px !important;
+    }
+
+    .drawio-line.active-flow.blue {
+      stroke: #3B82F6 !important;
+      filter: drop-shadow(0 0 6px rgba(59, 130, 246, 0.85));
+    }
+    .drawio-line.active-flow.ok {
+      stroke: #52C41A !important;
+      filter: drop-shadow(0 0 6px rgba(82, 196, 26, 0.85));
+    }
+    .drawio-line.active-flow.err {
+      stroke: #F5222D !important;
+      filter: drop-shadow(0 0 6px rgba(245, 34, 45, 0.85));
+    }
+    .drawio-line.active-flow.warn {
+      stroke: #FAAD14 !important;
+      filter: drop-shadow(0 0 6px rgba(250, 173, 20, 0.85));
+    }
+
+    /* ── EDGE TEXT PILLS ── */
+    .edge-pill {
+      position: absolute;
+      background: var(--bar-bg);
+      border: 1px solid var(--bar-border);
+      color: var(--text-main);
+      padding: 2px 8px;
+      font-size: 10px;
+      border-radius: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 600;
+      transform: translate(-50%, -50%);
+      z-index: 22;
+      pointer-events: auto;
+      white-space: nowrap;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    /* ── SEQUENCE VIEW ELEMENTS ── */
+    .seq-actor-box {
+      position: absolute;
+      background: var(--seq-box-fill);
+      border: 1.5px solid var(--seq-box-stroke);
+      color: var(--text-main);
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 16px;
+      text-align: center;
+      min-width: 150px;
+    }
+
+    .seq-lifeline {
+      position: absolute;
+      border-left: 2px dashed var(--seq-line);
+      width: 0;
+      z-index: 5;
+    }
+
+    .seq-activation {
+      position: absolute;
+      background: #3B82F6;
+      width: 12px;
+      border-radius: 2px;
+      z-index: 8;
+      opacity: 0.85;
+    }
+
+    .seq-msg-label {
+      position: absolute;
+      font-size: 11px;
+      font-family: ui-monospace, monospace;
+      color: var(--text-main);
+      z-index: 15;
+      background: var(--bar-bg);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--bar-border);
+      white-space: nowrap;
+    }
+
+    /* ── FOOTER BAR ── */
+    .drawio-footer {
+      height: 30px;
+      background: var(--bar-bg);
+      border-top: 1px solid var(--bar-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      font-size: 11px;
+      color: var(--text-muted);
+      z-index: 50;
+    }
+
+    .footer-stat {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #52C41A;
+      display: inline-block;
+      box-shadow: 0 0 6px #52C41A;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation & Controls -->
+  <header class="drawio-topbar">
+    <div class="drawio-brand">
+      <span class="drawio-logo-badge">DRAW.IO</span>
+      <span class="drawio-title">Background Workers, Jobs & ClosedXML Reports Architecture <span class="drawio-tag">v2.4 Production</span></span>
+    </div>
+
+    <div class="drawio-actions">
+      <!-- Tab Switcher -->
+      <div class="drawio-btn-group">
+        <button id="tab-flow" class="drawio-btn active" onclick="switchView('flow')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+          Sơ Đồ Khối (Flowchart)
+        </button>
+        <button id="tab-seq" class="drawio-btn" onclick="switchView('seq')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+          Sơ Đồ Tuần Tự (Sequence)
+        </button>
+      </div>
+
+      <!-- Zoom & Pan Controls -->
+      <div class="drawio-btn-group">
+        <button class="drawio-btn" onclick="zoomCanvas(-0.1)">−</button>
+        <span id="zoom-level" style="font-size: 11px; padding: 4px 6px; display: flex; align-items: center; min-width: 44px; justify-content: center;">100%</span>
+        <button class="drawio-btn" onclick="zoomCanvas(0.1)">+</button>
+        <button class="drawio-btn" onclick="resetZoom()" title="Phục hồi zoom mặc định">↺ Reset</button>
+      </div>
+
+      <!-- Theme Switcher -->
+      <button id="theme-btn" class="theme-toggle-btn" onclick="toggleTheme()">☀️ Light</button>
+    </div>
+  </header>
+
+  <!-- Scenario Simulator Bar -->
+  <div class="drawio-scenarios-bar">
+    <span class="scenario-label">⚡ Mô phỏng kịch bản (Scenario Simulator):</span>
+    <button class="sc-chip active" onclick="playScenario('all', this)">✨ Toàn Bộ Luồng</button>
+    <button class="sc-chip" onclick="playScenario('expired-worker', this)">⏱️ 1. Quét đơn hết hạn & Tự động hoàn tồn kho</button>
+    <button class="sc-chip" onclick="playScenario('abandon-worker', this)">🛒 2. Quét giỏ hàng bỏ quên & Gửi Email nhắc</button>
+    <button class="sc-chip" onclick="playScenario('temp-image', this)">🧹 3. Dọn dẹp ảnh tạm rác (Temp Images Purge)</button>
+    <button class="sc-chip" onclick="playScenario('excel-export', this)">📊 4. Xuất Báo cáo Doanh thu Excel (ClosedXML)</button>
+  </div>
+
+  <!-- Main Viewport -->
+  <main class="drawio-viewport" id="viewport">
+    
+    <!-- ════════ VIEW 1: FLOWCHART CANVAS ════════ -->
+    <div id="view-flow" class="canvas-content" style="display: block;">
+      
+      <!-- SVG Connector Overlay -->
+      <svg class="drawio-svg-layer" width="1800" height="900" viewBox="0 0 1800 900">
+        <defs>
+          <marker id="m-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="var(--line-color)" />
+          </marker>
+          <marker id="m-arr-blue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#3B82F6" />
+          </marker>
+          <marker id="m-arr-ok" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#52C41A" />
+          </marker>
+          <marker id="m-arr-err" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#F5222D" />
+          </marker>
+          <marker id="m-arr-warn" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#FAAD14" />
+          </marker>
+        </defs>
+
+        <!-- Expired Order Worker Flow -->
+        <path id="flow-timer-expired" class="drawio-line" d="M 230 150 L 450 150" marker-end="url(#m-arr)" />
+        <path id="flow-expired-engine" class="drawio-line" d="M 670 150 L 890 150" marker-end="url(#m-arr)" />
+        <path id="flow-expired-db" class="drawio-line" d="M 1110 150 L 1330 150" marker-end="url(#m-arr)" />
+
+        <!-- Abandoned Cart Worker Flow -->
+        <path id="flow-timer-abandon" class="drawio-line" d="M 230 330 L 450 330" marker-end="url(#m-arr)" />
+        <path id="flow-abandon-engine" class="drawio-line" d="M 670 330 L 890 330" marker-end="url(#m-arr)" />
+        <path id="flow-abandon-email" class="drawio-line" d="M 1110 330 L 1330 330" marker-end="url(#m-arr)" />
+
+        <!-- Temp Image Cleanup Flow -->
+        <path id="flow-timer-temp" class="drawio-line" d="M 230 510 L 450 510" marker-end="url(#m-arr)" />
+        <path id="flow-temp-engine" class="drawio-line" d="M 670 510 L 890 510" marker-end="url(#m-arr)" />
+        <path id="flow-temp-storage" class="drawio-line" d="M 1110 510 L 1330 510" marker-end="url(#m-arr)" />
+
+        <!-- Excel Report Generation Flow -->
+        <path id="flow-admin-report" class="drawio-line" d="M 230 690 L 450 690" marker-end="url(#m-arr)" />
+        <path id="flow-report-engine" class="drawio-line" d="M 670 690 L 890 690" marker-end="url(#m-arr)" />
+        <path id="flow-report-download" class="drawio-line" d="M 1110 690 L 1330 690" marker-end="url(#m-arr)" />
+      </svg>
+
+      <!-- SWIMLANE 1: TRIGGERS & SCHEDULES -->
+      <div class="drawio-swimlane" style="left: 20px; top: 40px; width: 380px; height: 800px;">
+        <div class="drawio-swimlane-hdr">1. Trigger Sources · Timers & Cron / Admin</div>
+
+        <div id="node-timer-expired" class="drawio-shape proc" style="left: 20px; top: 115px; width: 210px; height: 70px;">
+          <div class="shape-title">⏱️ Periodic Timer (Mỗi 5p)</div>
+          <div class="shape-desc">PeriodicTimer(TimeSpan.FromMinutes(5))</div>
+        </div>
+
+        <div id="node-cron-abandon" class="drawio-shape proc" style="left: 20px; top: 295px; width: 210px; height: 70px;">
+          <div class="shape-title">⏰ Daily Cron (8:00 AM)</div>
+          <div class="shape-desc">Quét giỏ hàng không cập nhật > 24h</div>
+        </div>
+
+        <div id="node-cron-temp" class="drawio-shape proc" style="left: 20px; top: 475px; width: 210px; height: 70px;">
+          <div class="shape-title">🌙 Midnight Cron (00:00)</div>
+          <div class="shape-desc">Quét thư mục wwwroot/uploads/temp</div>
+        </div>
+
+        <div id="node-admin-export" class="drawio-shape proc" style="left: 20px; top: 655px; width: 210px; height: 70px;">
+          <div class="shape-title">👤 Admin Nhấn Xuất Excel</div>
+          <div class="shape-desc">Báo cáo doanh thu & xuất nhập tồn</div>
+        </div>
+      </div>
+
+      <!-- SWIMLANE 2: BACKGROUND SERVICES -->
+      <div class="drawio-swimlane" style="left: 420px; top: 40px; width: 420px; height: 800px;">
+        <div class="drawio-swimlane-hdr">2. IHostedService & Background Pipelines</div>
+
+        <div id="node-worker-expired" class="drawio-shape proc" style="left: 30px; top: 115px; width: 220px; height: 70px;">
+          <div class="shape-title">ExpiredOrderCleanupWorker</div>
+          <div class="shape-desc">ExecuteAsync: Tạo DI IServiceScope</div>
+        </div>
+
+        <div id="node-worker-abandon" class="drawio-shape proc" style="left: 30px; top: 295px; width: 220px; height: 70px;">
+          <div class="shape-title">AbandonedCartWorker</div>
+          <div class="shape-desc">Lọc Carts: HasItems && UpdatedAt > 24h</div>
+        </div>
+
+        <div id="node-worker-temp" class="drawio-shape proc" style="left: 30px; top: 475px; width: 220px; height: 70px;">
+          <div class="shape-title">TempImageCleanupWorker</div>
+          <div class="shape-desc">Kiểm tra CreationTime > 24h && IsUnlinked</div>
+        </div>
+
+        <div id="node-report-ep" class="drawio-shape proc" style="left: 30px; top: 655px; width: 220px; height: 70px;">
+          <div class="shape-title">POST /api/v1/admin/reports/export</div>
+          <div class="shape-desc">GenerateExcelReport Endpoint</div>
+        </div>
+      </div>
+
+      <!-- SWIMLANE 3: DOMAIN HANDLERS & GENERATORS -->
+      <div class="drawio-swimlane" style="left: 860px; top: 40px; width: 440px; height: 800px;">
+        <div class="drawio-swimlane-hdr">3. Processing & Report Engines</div>
+
+        <div id="node-engine-expired" class="drawio-shape err" style="left: 30px; top: 115px; width: 220px; height: 70px;">
+          <div class="shape-title">Hủy Đơn & Hoàn Tồn Kho</div>
+          <div class="shape-desc">Order.Status = Cancelled<br/>QuantityReserved -= Qty (Rollback)</div>
+        </div>
+
+        <div id="node-engine-email" class="drawio-shape ok" style="left: 30px; top: 295px; width: 220px; height: 70px;">
+          <div class="shape-title">Gửi Email Giỏ Hàng</div>
+          <div class="shape-desc">Render MJML Template + Coupon 5%</div>
+        </div>
+
+        <div id="node-engine-temp" class="drawio-shape warn" style="left: 30px; top: 475px; width: 220px; height: 70px;">
+          <div class="shape-title">File.Delete(orphanImage)</div>
+          <div class="shape-desc">Xóa file rác, giải phóng dung lượng đĩa</div>
+        </div>
+
+        <div id="node-engine-excel" class="drawio-shape ok" style="left: 30px; top: 655px; width: 220px; height: 70px;">
+          <div class="shape-title">ClosedXML Workbook Engine</div>
+          <div class="shape-desc">Tạo bảng tính, biểu đồ, định dạng VND</div>
+        </div>
+      </div>
+
+      <!-- SWIMLANE 4: DATABASE & OUTPUT ASSETS -->
+      <div class="drawio-swimlane" style="left: 1320px; top: 40px; width: 440px; height: 800px;">
+        <div class="drawio-swimlane-hdr">4. Database & Generated Deliverables</div>
+
+        <div id="node-db-expired" class="drawio-shape store" style="left: 20px; top: 115px; width: 220px; height: 70px;">
+          <div class="shape-title">UPDATE Orders & Inventories</div>
+          <div class="shape-desc">Rollback tồn kho hoàn tất an toàn</div>
+        </div>
+
+        <div id="node-db-email" class="drawio-shape store" style="left: 20px; top: 295px; width: 220px; height: 70px;">
+          <div class="shape-title">Gửi SMTP / Resend</div>
+          <div class="shape-desc">Email khôi phục giỏ hàng đã gửi</div>
+        </div>
+
+        <div id="node-db-temp" class="drawio-shape store" style="left: 20px; top: 475px; width: 220px; height: 70px;">
+          <div class="shape-title">Local / S3 Storage Purge</div>
+          <div class="shape-desc">Dung lượng đĩa sạch sẽ, tối ưu I/O</div>
+        </div>
+
+        <div id="node-db-excel" class="drawio-shape store" style="left: 20px; top: 655px; width: 220px; height: 70px;">
+          <div class="shape-title">FileStream: .xlsx Download</div>
+          <div class="shape-desc">Báo cáo tải về máy Admin ngay lập tức</div>
+        </div>
+      </div>
+
+      <!-- Edge Pills (Labels) -->
+      <div class="edge-pill" style="left: 340px; top: 150px;">1. Trigger mỗi 5p</div>
+      <div class="edge-pill" style="left: 780px; top: 150px;">2. Scan Pending > 30m</div>
+      <div class="edge-pill" style="left: 1220px; top: 150px;">3. Rollback & Commit</div>
+
+      <div class="edge-pill" style="left: 340px; top: 330px;">4. Trigger lúc 8:00 AM</div>
+      <div class="edge-pill" style="left: 780px; top: 330px;">5. Lọc khách bỏ quên</div>
+      <div class="edge-pill" style="left: 1220px; top: 330px;">6. Dispatch Email</div>
+
+      <div class="edge-pill" style="left: 340px; top: 510px;">7. Trigger lúc 00:00</div>
+      <div class="edge-pill" style="left: 780px; top: 510px;">8. Kiểm tra File > 24h</div>
+      <div class="edge-pill" style="left: 1220px; top: 510px;">9. Xóa vật lý trên đĩa</div>
+
+      <div class="edge-pill" style="left: 340px; top: 690px;">10. Yêu cầu tải Excel</div>
+      <div class="edge-pill" style="left: 780px; top: 690px;">11. Build Workbook ClosedXML</div>
+      <div class="edge-pill" style="left: 1220px; top: 690px;">12. Trả về .xlsx stream</div>
+    </div>
+
+    <!-- ════════ VIEW 2: SEQUENCE DIAGRAM CANVAS ════════ -->
+    <div id="view-seq" class="canvas-content" style="display: none; min-width: 1700px; min-height: 850px;">
+      
+      <!-- Sequence Actors -->
+      <div class="seq-actor-box" style="left: 50px; top: 40px; width: 150px;">Timer / Admin</div>
+      <div class="seq-actor-box" style="left: 350px; top: 40px; width: 170px;">BackgroundService</div>
+      <div class="seq-actor-box" style="left: 670px; top: 40px; width: 190px;">Scoped Handler</div>
+      <div class="seq-actor-box" style="left: 1020px; top: 40px; width: 190px;">ClosedXML / SMTP</div>
+      <div class="seq-actor-box" style="left: 1370px; top: 40px; width: 170px;">PostgreSQL / Storage</div>
+
+      <!-- Lifelines -->
+      <div class="seq-lifeline" style="left: 125px; top: 85px; height: 720px;"></div>
+      <div class="seq-lifeline" style="left: 435px; top: 85px; height: 720px;"></div>
+      <div class="seq-lifeline" style="left: 765px; top: 85px; height: 720px;"></div>
+      <div class="seq-lifeline" style="left: 1115px; top: 85px; height: 720px;"></div>
+      <div class="seq-lifeline" style="left: 1455px; top: 85px; height: 720px;"></div>
+
+      <!-- Sequence SVG Message Arrows -->
+      <svg class="drawio-svg-layer" width="1700" height="850">
+        <defs>
+          <marker id="s-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#3B82F6" />
+          </marker>
+          <marker id="s-arr-ok" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#52C41A" />
+          </marker>
+          <marker id="s-arr-err" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#F5222D" />
+          </marker>
+        </defs>
+
+        <!-- 1. Expired Order Cleanup -->
+        <line x1="125" y1="140" x2="435" y2="140" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="435" y1="180" x2="765" y2="180" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="765" y1="220" x2="1455" y2="220" stroke="#F5222D" stroke-width="2" marker-end="url(#s-arr-err)" />
+        <line x1="1455" y1="260" x2="765" y2="260" stroke="#52C41A" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#s-arr-ok)" />
+
+        <!-- 2. Abandoned Cart Recovery -->
+        <line x1="125" y1="330" x2="435" y2="330" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="435" y1="370" x2="765" y2="370" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="765" y1="410" x2="1115" y2="410" stroke="#52C41A" stroke-width="2" marker-end="url(#s-arr-ok)" />
+        <line x1="1115" y1="450" x2="765" y2="450" stroke="#52C41A" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#s-arr-ok)" />
+
+        <!-- 3. Excel Export ClosedXML -->
+        <line x1="125" y1="530" x2="765" y2="530" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="765" y1="570" x2="1455" y2="570" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="1455" y1="610" x2="765" y2="610" stroke="#52C41A" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#s-arr-ok)" />
+        <line x1="765" y1="650" x2="1115" y2="650" stroke="#52C41A" stroke-width="2" marker-end="url(#s-arr-ok)" />
+        <line x1="1115" y1="690" x2="125" y2="690" stroke="#52C41A" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#s-arr-ok)" />
+      </svg>
+
+      <!-- Message Text Labels -->
+      <span class="seq-msg-label" style="left: 150px; top: 125px;">1. Timer Tick (Mỗi 5 phút)</span>
+      <span class="seq-msg-label" style="left: 460px; top: 165px;">2. scopeFactory.CreateScope() -> IOrderCleanupService</span>
+      <span class="seq-msg-label" style="left: 800px; top: 205px;">UPDATE Orders SET Status = 'Cancelled'; UPDATE Inventories (Rollback)</span>
+      <span class="seq-msg-label" style="left: 800px; top: 245px;">Cleaned up 12 expired orders, stock unlocked</span>
+
+      <span class="seq-msg-label" style="left: 150px; top: 315px;">3. Cron Trigger (8:00 AM)</span>
+      <span class="seq-msg-label" style="left: 460px; top: 355px;">4. Scan Carts WHERE ItemsCount > 0 AND UpdatedAt > 24h</span>
+      <span class="seq-msg-label" style="left: 800px; top: 395px;">SendEmailAsync(customerEmail, abandonedCartMjml)</span>
+      <span class="seq-msg-label" style="left: 800px; top: 435px;">Sent 45 recovery reminder emails</span>
+
+      <span class="seq-msg-label" style="left: 150px; top: 515px;">5. GET /api/v1/admin/reports/sales/excel?from=...&to=...</span>
+      <span class="seq-msg-label" style="left: 800px; top: 555px;">SELECT Date, TotalRevenue, OrderCount FROM AggregatedDailySales</span>
+      <span class="seq-msg-label" style="left: 800px; top: 595px;">Return rows dataset</span>
+      <span class="seq-msg-label" style="left: 800px; top: 635px;">new XLWorkbook() -> Generate styles, sum formula & auto-fit</span>
+      <span class="seq-msg-label" style="left: 150px; top: 675px;">6. FileStreamResult: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet</span>
+
+      <!-- Activations -->
+      <div class="seq-activation" style="left: 429px; top: 140px; height: 130px;"></div>
+      <div class="seq-activation" style="left: 759px; top: 180px; height: 90px;"></div>
+      <div class="seq-activation" style="left: 429px; top: 330px; height: 130px;"></div>
+      <div class="seq-activation" style="left: 759px; top: 370px; height: 90px;"></div>
+      <div class="seq-activation" style="left: 1109px; top: 410px; height: 50px;"></div>
+      <div class="seq-activation" style="left: 759px; top: 530px; height: 170px;"></div>
+      <div class="seq-activation" style="left: 1109px; top: 650px; height: 50px;"></div>
+    </div>
+
+  </main>
+
+  <!-- Status Bar Footer -->
+  <footer class="drawio-footer">
+    <div class="footer-stat">
+      <span><span class="status-dot"></span> Background Workers & ClosedXML Reports Architecture</span>
+      <span>•</span>
+      <span>4 Swimlanes</span>
+      <span>•</span>
+      <span>12 State Nodes</span>
+      <span>•</span>
+      <span>Orthogonal Routing</span>
+    </div>
+    <div class="footer-stat">
+      <span>BackgroundService, PeriodicTimer & High-Performance ClosedXML Export</span>
+      <span>•</span>
+      <span>Draw.io Design Standard</span>
+    </div>
+  </footer>
+
+  <!-- Interactive JavaScript Engine -->
+  <script>
+    let currentZoom = 1.0;
+
+    function switchView(mode) {
+      const flowView = document.getElementById('view-flow');
+      const seqView = document.getElementById('view-seq');
+      const btnFlow = document.getElementById('tab-flow');
+      const btnSeq = document.getElementById('tab-seq');
+
+      if (mode === 'flow') {
+        flowView.style.display = 'block';
+        seqView.style.display = 'none';
+        btnFlow.classList.add('active');
+        btnSeq.classList.remove('active');
+      } else {
+        flowView.style.display = 'none';
+        seqView.style.display = 'block';
+        btnSeq.classList.add('active');
+        btnFlow.classList.remove('active');
+      }
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const themeBtn = document.getElementById('theme-btn');
+      const isDark = html.getAttribute('data-theme') === 'dark';
+
+      if (isDark) {
+        html.setAttribute('data-theme', 'light');
+        themeBtn.innerHTML = '🌙 Dark';
+      } else {
+        html.setAttribute('data-theme', 'dark');
+        themeBtn.innerHTML = '☀️ Light';
+      }
+    }
+
+    function zoomCanvas(delta) {
+      currentZoom = Math.min(Math.max(0.5, currentZoom + delta), 2.0);
+      applyZoom();
+    }
+
+    function resetZoom() {
+      currentZoom = 1.0;
+      applyZoom();
+    }
+
+    function applyZoom() {
+      const flow = document.getElementById('view-flow');
+      const seq = document.getElementById('view-seq');
+      flow.style.transform = `scale(${currentZoom})`;
+      seq.style.transform = `scale(${currentZoom})`;
+      document.getElementById('zoom-level').innerText = `${Math.round(currentZoom * 100)}%`;
+    }
+
+    // Interactive Drag to Pan
+    const viewport = document.getElementById('viewport');
+    let isPanning = false;
+    let startX, startY, scrollLeft, scrollTop;
+
+    viewport.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.drawio-shape') || e.target.closest('button')) return;
+      isPanning = true;
+      startX = e.pageX - viewport.offsetLeft;
+      startY = e.pageY - viewport.offsetTop;
+      scrollLeft = viewport.scrollLeft;
+      scrollTop = viewport.scrollTop;
+    });
+
+    viewport.addEventListener('mouseleave', () => isPanning = false);
+    viewport.addEventListener('mouseup', () => isPanning = false);
+
+    viewport.addEventListener('mousemove', (e) => {
+      if (!isPanning) return;
+      e.preventDefault();
+      const x = e.pageX - viewport.offsetLeft;
+      const y = e.pageY - viewport.offsetTop;
+      const walkX = (x - startX) * 1.4;
+      const walkY = (y - startY) * 1.4;
+      viewport.scrollLeft = scrollLeft - walkX;
+      viewport.scrollTop = scrollTop - walkY;
+    });
+
+    // SCENARIO SIMULATOR WITH GLOWING RUNNING FLOWS & HALOS
+    function playScenario(scenario, btn) {
+      document.querySelectorAll('.sc-chip').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+
+      // Clear all active flows and glowing halos
+      document.querySelectorAll('.drawio-line').forEach(l => {
+        l.classList.remove('active-flow', 'blue', 'ok', 'err', 'warn');
+      });
+      document.querySelectorAll('.drawio-shape').forEach(s => {
+        s.classList.remove('node-highlight', 'ok', 'err', 'warn');
+      });
+
+      if (scenario === 'expired-worker') {
+        highlightPath([
+          { id: 'flow-timer-expired', color: 'blue' },
+          { id: 'flow-expired-engine', color: 'err' },
+          { id: 'flow-expired-db', color: 'err' }
+        ]);
+        highlightNodes([
+          { id: 'node-timer-expired', color: 'blue' },
+          { id: 'node-worker-expired', color: 'blue' },
+          { id: 'node-engine-expired', color: 'err' },
+          { id: 'node-db-expired', color: 'err' }
+        ]);
+      } else if (scenario === 'abandon-worker') {
+        highlightPath([
+          { id: 'flow-timer-abandon', color: 'blue' },
+          { id: 'flow-abandon-engine', color: 'ok' },
+          { id: 'flow-abandon-email', color: 'ok' }
+        ]);
+        highlightNodes([
+          { id: 'node-cron-abandon', color: 'blue' },
+          { id: 'node-worker-abandon', color: 'blue' },
+          { id: 'node-engine-email', color: 'ok' },
+          { id: 'node-db-email', color: 'ok' }
+        ]);
+      } else if (scenario === 'temp-image') {
+        highlightPath([
+          { id: 'flow-timer-temp', color: 'warn' },
+          { id: 'flow-temp-engine', color: 'warn' },
+          { id: 'flow-temp-storage', color: 'warn' }
+        ]);
+        highlightNodes([
+          { id: 'node-cron-temp', color: 'warn' },
+          { id: 'node-worker-temp', color: 'warn' },
+          { id: 'node-engine-temp', color: 'warn' },
+          { id: 'node-db-temp', color: 'warn' }
+        ]);
+      } else if (scenario === 'excel-export') {
+        highlightPath([
+          { id: 'flow-admin-report', color: 'blue' },
+          { id: 'flow-report-engine', color: 'ok' },
+          { id: 'flow-report-download', color: 'ok' }
+        ]);
+        highlightNodes([
+          { id: 'node-admin-export', color: 'blue' },
+          { id: 'node-report-ep', color: 'blue' },
+          { id: 'node-engine-excel', color: 'ok' },
+          { id: 'node-db-excel', color: 'ok' }
+        ]);
+      } else if (scenario === 'all') {
+        highlightPath([
+          { id: 'flow-timer-expired', color: 'blue' },
+          { id: 'flow-expired-db', color: 'err' },
+          { id: 'flow-timer-abandon', color: 'blue' },
+          { id: 'flow-abandon-email', color: 'ok' },
+          { id: 'flow-timer-temp', color: 'warn' },
+          { id: 'flow-temp-storage', color: 'warn' },
+          { id: 'flow-admin-report', color: 'blue' },
+          { id: 'flow-report-download', color: 'ok' }
+        ]);
+        highlightNodes([
+          { id: 'node-worker-expired', color: 'err' },
+          { id: 'node-worker-abandon', color: 'ok' },
+          { id: 'node-worker-temp', color: 'warn' },
+          { id: 'node-engine-excel', color: 'ok' }
+        ]);
+      }
+    }
+
+    function highlightPath(paths) {
+      paths.forEach(({ id, color }) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.add('active-flow', color);
+          if (color === 'blue') el.setAttribute('marker-end', 'url(#m-arr-blue)');
+          else if (color === 'ok') el.setAttribute('marker-end', 'url(#m-arr-ok)');
+          else if (color === 'err') el.setAttribute('marker-end', 'url(#m-arr-err)');
+          else if (color === 'warn') el.setAttribute('marker-end', 'url(#m-arr-warn)');
+        }
+      });
+    }
+
+    function highlightNodes(nodes) {
+      nodes.forEach(({ id, color }) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('node-highlight', color);
+      });
+    }
+
+    // Initialize all flow on load
+    window.addEventListener('DOMContentLoaded', () => {
+      playScenario('all', document.querySelector('.sc-chip.active'));
+    });
+  </script>
+</body>
+</html>

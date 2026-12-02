@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Order Checkout & Two-Phase Stock Reservation Architecture · Diagrams.net Edition</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root[data-theme="light"] {
+      --canvas-bg: #FFFFFF;
+      --grid-line: #E5E7EB;
+      --bar-bg: #F8F9FA;
+      --bar-border: #D1D5DB;
+      --text-main: #1F2937;
+      --text-muted: #6B7280;
+      
+      --c-proc-fill: #DAE8FC; --c-proc-stroke: #6C8EBF; --c-proc-text: #000000;
+      --c-dec-fill: #FFF2CC;  --c-dec-stroke: #D6B656;  --c-dec-text: #000000;
+      --c-ok-fill: #D5E8D4;   --c-ok-stroke: #82B366;   --c-ok-text: #000000;
+      --c-err-fill: #F8CECC;  --c-err-stroke: #B85450;  --c-err-text: #000000;
+      --c-store-fill: #E1D5E7;--c-store-stroke: #9673A6;--c-store-text: #000000;
+      --c-lane-fill: #F9FAFB; --c-lane-stroke: #D1D5DB; --c-lane-hdr: #F3F4F6;
+      --line-color: #6B7280;
+      --seq-line: #9CA3AF;
+      --seq-box-fill: #F3F4F6;
+      --seq-box-stroke: #D1D5DB;
+    }
+
+    :root[data-theme="dark"] {
+      --canvas-bg: #121620;
+      --grid-line: rgba(255, 255, 255, 0.05);
+      --bar-bg: #1A202C;
+      --bar-border: #2D3748;
+      --text-main: #F7FAFC;
+      --text-muted: #A0AEC0;
+      
+      --c-proc-fill: #1A283D; --c-proc-stroke: #3182CE; --c-proc-text: #EBF8FF;
+      --c-dec-fill: #3B2E15;  --c-dec-stroke: #D69E2E;  --c-dec-text: #FEFCBF;
+      --c-ok-fill: #143521;   --c-ok-stroke: #38A169;   --c-ok-text: #F0FFF4;
+      --c-err-fill: #3C1C1E;  --c-err-stroke: #E53E3E;  --c-err-text: #FFF5F5;
+      --c-store-fill: #2C1E3D;--c-store-stroke: #805AD5;--c-store-text: #FAF5FF;
+      --c-lane-fill: #171D28; --c-lane-stroke: #2D3748; --c-lane-hdr: #1F2736;
+      --line-color: #718096;
+      --seq-line: #4A5568;
+      --seq-box-fill: #242D3D;
+      --seq-box-stroke: #4A5568;
+    }
+
+    body {
+      background-color: var(--canvas-bg);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      user-select: none;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    /* ── TOPBAR ── */
+    .drawio-topbar {
+      height: 46px;
+      background: var(--bar-bg);
+      border-bottom: 1px solid var(--bar-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      z-index: 50;
+      flex-shrink: 0;
+      gap: 12px;
+    }
+
+    .drawio-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .drawio-logo-badge {
+      background: #F08705;
+      color: white;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      letter-spacing: 0.05em;
+    }
+
+    .drawio-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .drawio-tag {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(240, 135, 5, 0.15);
+      color: #F08705;
+      font-weight: 600;
+    }
+
+    .drawio-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .drawio-btn-group {
+      display: flex;
+      background: var(--canvas-bg);
+      border: 1px solid var(--bar-border);
+      border-radius: 4px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .drawio-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 3px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 120ms ease;
+    }
+
+    .drawio-btn:hover {
+      color: var(--text-main);
+      background: var(--bar-bg);
+    }
+
+    .drawio-btn.active {
+      background: #2563EB;
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .theme-toggle-btn {
+      background: var(--canvas-bg);
+      border: 1px solid var(--bar-border);
+      border-radius: 4px;
+      color: var(--text-main);
+      font-size: 12px;
+      padding: 4px 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 500;
+    }
+
+    /* ── SCENARIO SIMULATOR BAR ── */
+    .drawio-scenarios-bar {
+      background: var(--bar-bg);
+      border-bottom: 1px solid var(--bar-border);
+      padding: 6px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      overflow-x: auto;
+      z-index: 40;
+    }
+
+    .scenario-label {
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+      text-transform: uppercase;
+      font-size: 10.5px;
+      letter-spacing: 0.05em;
+    }
+
+    .sc-chip {
+      background: var(--canvas-bg);
+      border: 1px solid var(--bar-border);
+      border-radius: 14px;
+      padding: 4px 12px;
+      color: var(--text-main);
+      font-size: 11.5px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 150ms ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sc-chip:hover {
+      border-color: #3B82F6;
+      color: #3B82F6;
+    }
+
+    .sc-chip.active {
+      background: #1D4ED8;
+      border-color: #1D4ED8;
+      color: #FFFFFF;
+      font-weight: 600;
+      box-shadow: 0 0 10px rgba(37, 99, 235, 0.4);
+    }
+
+    /* ── CANVAS VIEWPORT ── */
+    .drawio-viewport {
+      flex: 1;
+      position: relative;
+      overflow: auto;
+      background-color: var(--canvas-bg);
+      background-image: 
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 20px 20px;
+      cursor: grab;
+    }
+
+    .drawio-viewport:active {
+      cursor: grabbing;
+    }
+
+    .canvas-content {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      min-width: 1780px;
+      min-height: 1120px;
+      padding: 30px;
+    }
+
+    /* ── SWIMLANES (TIER 1: BACKGROUND ONLY, Z-INDEX 1) ── */
+    .drawio-swimlane {
+      position: absolute;
+      border: 1.5px solid var(--c-lane-stroke);
+      background: var(--c-lane-fill);
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .drawio-swimlane-hdr {
+      height: 36px;
+      background: var(--c-lane-hdr);
+      border-bottom: 1.5px solid var(--c-lane-stroke);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-main);
+      border-top-left-radius: 7px;
+      border-top-right-radius: 7px;
+    }
+
+    /* ── SECTION DIVIDERS ── */
+    .section-divider {
+      position: absolute;
+      left: 40px;
+      right: 40px;
+      border-top: 1.5px dashed var(--bar-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .section-badge {
+      background: var(--bar-bg);
+      border: 1px solid var(--bar-border);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 3px 16px;
+      border-radius: 12px;
+      transform: translateY(-50%);
+    }
+
+    /* ── SHAPES (TIER 3: CANVAS LEVEL, Z-INDEX 20) ── */
+    .drawio-shape {
+      position: absolute;
+      border-width: 1.5px;
+      border-style: solid;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8px 12px;
+      font-size: 12px;
+      line-height: 1.35;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+      transition: all 180ms cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 20;
+    }
+
+    .drawio-shape:hover {
+      box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+      transform: translateY(-2px);
+      z-index: 25;
+    }
+
+    .drawio-shape.proc {
+      background: var(--c-proc-fill);
+      border-color: var(--c-proc-stroke);
+      color: var(--c-proc-text);
+      border-radius: 6px;
+    }
+
+    .drawio-shape.ok {
+      background: var(--c-ok-fill);
+      border-color: var(--c-ok-stroke);
+      color: var(--c-ok-text);
+      border-radius: 6px;
+    }
+
+    .drawio-shape.err {
+      background: var(--c-err-fill);
+      border-color: var(--c-err-stroke);
+      color: var(--c-err-text);
+      border-radius: 6px;
+    }
+
+    .drawio-shape.store {
+      background: var(--c-store-fill);
+      border-color: var(--c-store-stroke);
+      color: var(--c-store-text);
+      border-radius: 10px;
+    }
+
+    /* Standard SVG Diamond (No CSS clip-path clipping bugs) */
+    .drawio-diamond {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 20;
+      transition: transform 180ms ease;
+    }
+
+    .drawio-diamond:hover {
+      transform: scale(1.04);
+      z-index: 25;
+    }
+
+    .drawio-diamond svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .diamond-polygon {
+      fill: var(--c-dec-fill);
+      stroke: var(--c-dec-stroke);
+      stroke-width: 1.5;
+      transition: all 180ms ease;
+    }
+
+    .diamond-text {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      color: var(--c-dec-text);
+      padding: 0 20px;
+      pointer-events: none;
+    }
+
+    .shape-title {
+      font-weight: 700;
+      font-size: 12px;
+      margin-bottom: 2px;
+    }
+
+    .shape-desc {
+      font-size: 10px;
+      opacity: 0.9;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* Node Highlight Halos for Scenarios */
+    .drawio-shape.node-highlight,
+    .drawio-diamond.node-highlight {
+      filter: drop-shadow(0 0 14px rgba(59, 130, 246, 0.95)) !important;
+      transform: scale(1.05) !important;
+      z-index: 35 !important;
+    }
+    .drawio-shape.node-highlight.blue {
+      border-color: #3B82F6 !important;
+    }
+    .drawio-shape.node-highlight.ok {
+      filter: drop-shadow(0 0 14px rgba(82, 196, 26, 0.95)) !important;
+      border-color: #52C41A !important;
+    }
+    .drawio-shape.node-highlight.err {
+      filter: drop-shadow(0 0 14px rgba(245, 34, 45, 0.95)) !important;
+      border-color: #F5222D !important;
+    }
+    .drawio-shape.node-highlight.warn {
+      filter: drop-shadow(0 0 14px rgba(250, 173, 20, 0.95)) !important;
+      border-color: #FAAD14 !important;
+    }
+
+    .drawio-diamond.node-highlight .diamond-polygon {
+      stroke: #3B82F6 !important;
+      stroke-width: 2.5 !important;
+    }
+    .drawio-diamond.node-highlight.ok .diamond-polygon {
+      stroke: #52C41A !important;
+      stroke-width: 2.5 !important;
+    }
+    .drawio-diamond.node-highlight.err .diamond-polygon {
+      stroke: #F5222D !important;
+      stroke-width: 2.5 !important;
+    }
+
+    /* ── SVG CONNECTOR OVERLAY (TIER 2: Z-INDEX 10) ── */
+    .drawio-svg-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .drawio-line {
+      fill: none;
+      stroke: var(--line-color);
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: stroke 200ms ease, stroke-width 200ms ease;
+    }
+
+    @keyframes flowPulse {
+      0% { stroke-dashoffset: 40; }
+      100% { stroke-dashoffset: 0; }
+    }
+
+    .drawio-line.active-flow {
+      stroke-dasharray: 8 6 !important;
+      animation: flowPulse 1.2s linear infinite !important;
+      stroke-width: 3.2px !important;
+    }
+
+    .drawio-line.active-flow.blue {
+      stroke: #3B82F6 !important;
+      filter: drop-shadow(0 0 6px rgba(59, 130, 246, 0.85));
+    }
+    .drawio-line.active-flow.ok {
+      stroke: #52C41A !important;
+      filter: drop-shadow(0 0 6px rgba(82, 196, 26, 0.85));
+    }
+    .drawio-line.active-flow.err {
+      stroke: #F5222D !important;
+      filter: drop-shadow(0 0 6px rgba(245, 34, 45, 0.85));
+    }
+    .drawio-line.active-flow.warn {
+      stroke: #FAAD14 !important;
+      filter: drop-shadow(0 0 6px rgba(250, 173, 20, 0.85));
+    }
+
+    /* ── EDGE TEXT PILLS (TIER 4: Z-INDEX 22) ── */
+    .edge-pill {
+      position: absolute;
+      background: var(--bar-bg);
+      border: 1px solid var(--bar-border);
+      color: var(--text-main);
+      padding: 3px 9px;
+      font-size: 10.5px;
+      border-radius: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 600;
+      transform: translate(-50%, -50%);
+      z-index: 22;
+      pointer-events: auto;
+      white-space: nowrap;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.25);
+    }
+
+    .edge-pill.yes {
+      border-color: #38A169;
+      color: #68D391;
+    }
+    .edge-pill.no {
+      border-color: #E53E3E;
+      color: #FC8181;
+    }
+
+    /* ── SEQUENCE VIEW ELEMENTS ── */
+    .seq-actor-box {
+      position: absolute;
+      background: var(--seq-box-fill);
+      border: 1.5px solid var(--seq-box-stroke);
+      color: var(--text-main);
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 16px;
+      text-align: center;
+      min-width: 150px;
+    }
+
+    .seq-lifeline {
+      position: absolute;
+      border-left: 2px dashed var(--seq-line);
+      width: 0;
+      z-index: 5;
+    }
+
+    .seq-activation {
+      position: absolute;
+      background: #3B82F6;
+      width: 12px;
+      border-radius: 2px;
+      z-index: 8;
+      opacity: 0.85;
+    }
+
+    .seq-msg-label {
+      position: absolute;
+      font-size: 11px;
+      font-family: ui-monospace, monospace;
+      color: var(--text-main);
+      z-index: 15;
+      background: var(--bar-bg);
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid var(--bar-border);
+      white-space: nowrap;
+    }
+
+    /* ── FOOTER BAR ── */
+    .drawio-footer {
+      height: 30px;
+      background: var(--bar-bg);
+      border-top: 1px solid var(--bar-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      font-size: 11px;
+      color: var(--text-muted);
+      z-index: 50;
+    }
+
+    .footer-stat {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #52C41A;
+      display: inline-block;
+      box-shadow: 0 0 6px #52C41A;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation & Controls -->
+  <header class="drawio-topbar">
+    <div class="drawio-brand">
+      <span class="drawio-logo-badge">DRAW.IO</span>
+      <span class="drawio-title">Order Checkout & Two-Phase Stock Reservation Architecture <span class="drawio-tag">v3.1 Single Coordinate Aligned</span></span>
+    </div>
+
+    <div class="drawio-actions">
+      <!-- Tab Switcher -->
+      <div class="drawio-btn-group">
+        <button id="tab-flow" class="drawio-btn active" onclick="switchView('flow')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+          Sơ Đồ Khối (Flowchart)
+        </button>
+        <button id="tab-seq" class="drawio-btn" onclick="switchView('seq')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+          Sơ Đồ Tuần Tự (Sequence)
+        </button>
+      </div>
+
+      <!-- Zoom & Pan Controls -->
+      <div class="drawio-btn-group">
+        <button class="drawio-btn" onclick="zoomCanvas(-0.1)">−</button>
+        <span id="zoom-level" style="font-size: 11px; padding: 4px 6px; display: flex; align-items: center; min-width: 44px; justify-content: center;">100%</span>
+        <button class="drawio-btn" onclick="zoomCanvas(0.1)">+</button>
+        <button class="drawio-btn" onclick="resetZoom()" title="Phục hồi zoom mặc định">↺ Reset</button>
+      </div>
+
+      <!-- Theme Switcher -->
+      <button id="theme-btn" class="theme-toggle-btn" onclick="toggleTheme()">☀️ Light</button>
+    </div>
+  </header>
+
+  <!-- Scenario Simulator Bar -->
+  <div class="drawio-scenarios-bar">
+    <span class="scenario-label">⚡ Mô phỏng kịch bản (Scenario Simulator):</span>
+    <button class="sc-chip active" onclick="playScenario('all', this)">✨ Toàn Bộ Tổng Thể</button>
+    <button class="sc-chip" onclick="playScenario('preview', this)">👁️ 1. Xem trước đơn hàng (Preview Quote)</button>
+    <button class="sc-chip" onclick="playScenario('checkout-success', this)">✅ 2. Đặt hàng thành công & Giữ tồn kho (Reserve Stock)</button>
+    <button class="sc-chip" onclick="playScenario('out-of-stock', this)">❌ 3. Hết hàng (Out Of Stock 400 Bad Request)</button>
+    <button class="sc-chip" onclick="playScenario('coupon-limit', this)">⚠️ 4. Mã giảm giá không hợp lệ (Coupon Invalid 400)</button>
+  </div>
+
+  <!-- Main Viewport -->
+  <main class="drawio-viewport" id="viewport">
+    
+    <!-- ════════ VIEW 1: FLOWCHART CANVAS ════════ -->
+    <div id="view-flow" class="canvas-content" style="display: block;">
+      
+      <!-- ── TIER 1: BACKGROUND SWIMLANES (Z-INDEX 1) ── -->
+      <div class="drawio-swimlane" style="left: 40px; top: 40px; width: 360px; height: 1020px;">
+        <div class="drawio-swimlane-hdr">1. Client · Storefront / Mobile App</div>
+      </div>
+      <div class="drawio-swimlane" style="left: 430px; top: 40px; width: 380px; height: 1020px;">
+        <div class="drawio-swimlane-hdr">2. API Gateway & Order Controller</div>
+      </div>
+      <div class="drawio-swimlane" style="left: 840px; top: 40px; width: 440px; height: 1020px;">
+        <div class="drawio-swimlane-hdr">3. Application Handlers & Pricing Core</div>
+      </div>
+      <div class="drawio-swimlane" style="left: 1310px; top: 40px; width: 430px; height: 1020px;">
+        <div class="drawio-swimlane-hdr">4. Database & Inventory Engine</div>
+      </div>
+
+      <!-- ── SECTION DIVIDER ── -->
+      <div class="section-divider" style="top: 310px;">
+        <span class="section-badge">Giai Đoạn 2: Xử Lý Đặt Hàng & Giao Dịch Tồn Kho 2 Pha (Order Transaction Execution)</span>
+      </div>
+
+      <!-- ── TIER 2: SVG CONNECTOR LAYER (Z-INDEX 10, ABSOLUTE CANVAS COORDS) ── -->
+      <svg class="drawio-svg-layer" width="1780" height="1120" viewBox="0 0 1780 1120">
+        <defs>
+          <marker id="m-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="var(--line-color)" />
+          </marker>
+          <marker id="m-arr-blue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#3B82F6" />
+          </marker>
+          <marker id="m-arr-ok" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#52C41A" />
+          </marker>
+          <marker id="m-arr-err" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#F5222D" />
+          </marker>
+          <marker id="m-arr-warn" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#FAAD14" />
+          </marker>
+        </defs>
+
+        <!-- ── GIAI ĐOẠN 1: PREVIEW QUOTE CONNECTORS ── -->
+        <!-- User (x=320, y=145) -> Endpoint (x=460, y=145) -->
+        <path id="flow-user-preview" class="drawio-line" d="M 320 145 L 460 145" marker-end="url(#m-arr)" />
+        <!-- Endpoint (x=720, y=145) -> CalculateQuoteHandler (x=880, y=145) -->
+        <path id="flow-preview-calc" class="drawio-line" d="M 720 145 L 880 145" marker-end="url(#m-arr)" />
+        <!-- Handler (x=1140, y=145) -> DB Query (x=1340, y=145) -->
+        <path id="flow-calc-db" class="drawio-line" d="M 1140 145 L 1340 145" marker-end="url(#m-arr)" />
+        <!-- DB Query (x=1480, y=180) -> Preview Quote DTO (x=1480, y=210) -->
+        <path id="flow-db-quote" class="drawio-line" d="M 1480 180 L 1480 210" marker-end="url(#m-arr)" />
+        <!-- Quote DTO (x=1340, y=245) -> Return Corridor -> Client Display (x=320, y=245) -->
+        <path id="flow-quote-return" class="drawio-line" d="M 1340 245 L 320 245" marker-end="url(#m-arr)" />
+
+        <!-- ── GIAI ĐOẠN 2: ORDER EXECUTION CONNECTORS ── -->
+        <!-- Khách bấm Đặt hàng (x=320, y=405) -> Endpoint (x=460, y=405) -->
+        <path id="flow-user-submit" class="drawio-line" d="M 320 405 L 460 405" marker-end="url(#m-arr)" />
+        <!-- Endpoint (x=720, y=405) -> CreateOrderCommandHandler (x=880, y=405) -->
+        <path id="flow-submit-handler" class="drawio-line" d="M 720 405 L 880 405" marker-end="url(#m-arr)" />
+        <!-- Handler Bottom (x=1010, y=440) -> Diamond 1 Top (x=1010, y=500) -->
+        <path id="flow-handler-coupon" class="drawio-line" d="M 1010 440 L 1010 500" marker-end="url(#m-arr)" />
+
+        <!-- Diamond 1 Left Vertex (x=910, y=545) -> 400 Coupon Invalid (x=720, y=545) -->
+        <path id="flow-coupon-invalid" class="drawio-line" d="M 910 545 L 720 545" marker-end="url(#m-arr-err)" />
+        <!-- Diamond 1 Bottom Vertex (x=1010, y=590) -> Diamond 2 Top (x=1010, y=660) -->
+        <path id="flow-coupon-valid" class="drawio-line" d="M 1010 590 L 1010 660" marker-end="url(#m-arr-ok)" />
+
+        <!-- Diamond 2 Left Vertex (x=910, y=705) -> 400 Out of Stock (x=720, y=705) -->
+        <path id="flow-stock-outofstock" class="drawio-line" d="M 910 705 L 720 705" marker-end="url(#m-arr-err)" />
+        <!-- Diamond 2 Right Vertex (x=1110, y=705) -> Phase 1 Reserve Stock (x=1340, y=705) -->
+        <path id="flow-stock-reserve" class="drawio-line" d="M 1110 705 L 1340 705" marker-end="url(#m-arr-ok)" />
+
+        <!-- Phase 1 Reserve Bottom (x=1480, y=740) -> Insert Order Top (x=1480, y=790) -->
+        <path id="flow-reserve-insert" class="drawio-line" d="M 1480 740 L 1480 790" marker-end="url(#m-arr)" />
+        <!-- Insert Order Bottom (x=1480, y=860) -> Commit DB Top (x=1480, y=910) -->
+        <path id="flow-insert-commit" class="drawio-line" d="M 1480 860 L 1480 910" marker-end="url(#m-arr)" />
+
+        <!-- Commit DB Left (x=1340, y=945) -> 201 Created (x=320, y=945) -->
+        <path id="flow-commit-client" class="drawio-line" d="M 1340 945 L 320 945" marker-end="url(#m-arr-ok)" />
+      </svg>
+
+      <!-- ── TIER 3: SHAPES & DIAMONDS (Z-INDEX 20, DIRECT CANVAS COORDINATES) ── -->
+      <!-- GIAI ĐOẠN 1: PREVIEW NODES -->
+      <div id="node-cart-screen" class="drawio-shape proc" style="left: 60px; top: 110px; width: 260px; height: 70px;">
+        <div class="shape-title">🛒 Giỏ Hàng & Checkout Page</div>
+        <div class="shape-desc">Chọn item, địa chỉ giao hàng, nhập Voucher</div>
+      </div>
+
+      <div id="node-quote-display" class="drawio-shape proc" style="left: 60px; top: 210px; width: 260px; height: 70px;">
+        <div class="shape-title">📋 Bảng Báo Giá Tạm Tính</div>
+        <div class="shape-desc">Hiển thị Subtotal, Phí vận chuyển, Giảm giá</div>
+      </div>
+
+      <div id="node-checkout-preview-ep" class="drawio-shape proc" style="left: 460px; top: 110px; width: 260px; height: 70px;">
+        <div class="shape-title">POST /api/v1/orders/checkout-preview</div>
+        <div class="shape-desc">Validate payload, gọi handler tính toán cước</div>
+      </div>
+
+      <div id="node-calc-preview" class="drawio-shape proc" style="left: 880px; top: 110px; width: 260px; height: 70px;">
+        <div class="shape-title">CalculateQuoteHandler</div>
+        <div class="shape-desc">Tính cước vận chuyển, chiết khấu và tổng tiền</div>
+      </div>
+
+      <div id="node-db-pricing" class="drawio-shape store" style="left: 1340px; top: 110px; width: 280px; height: 70px;">
+        <div class="shape-title">SELECT Prices & Rules</div>
+        <div class="shape-desc">Truy vấn bảng Products, Skus, ShippingRules</div>
+      </div>
+
+      <div id="node-quote-dto" class="drawio-shape store" style="left: 1340px; top: 210px; width: 280px; height: 70px;">
+        <div class="shape-title">📦 Preview Quote DTO</div>
+        <div class="shape-desc">Trả về JSON: subtotal, shippingFee, discounts</div>
+      </div>
+
+      <!-- GIAI ĐOẠN 2: ORDER EXECUTION NODES -->
+      <div id="node-submit-btn" class="drawio-shape proc" style="left: 60px; top: 370px; width: 260px; height: 70px;">
+        <div class="shape-title">👉 Khách Bấm "Đặt Hàng"</div>
+        <div class="shape-desc">Submit địa chỉ, phương thức thanh toán, coupon</div>
+      </div>
+
+      <div id="node-submit-order-ep" class="drawio-shape proc" style="left: 460px; top: 370px; width: 260px; height: 70px;">
+        <div class="shape-title">POST /api/v1/orders/from-cart</div>
+        <div class="shape-desc">Nhận CreateOrderRequest, chuyển tiếp Mediator</div>
+      </div>
+
+      <div id="node-validate-req" class="drawio-shape proc" style="left: 880px; top: 370px; width: 260px; height: 70px;">
+        <div class="shape-title">CreateOrderCommandHandler</div>
+        <div class="shape-desc">Mở Transaction & điều phối quy trình đặt hàng</div>
+      </div>
+
+      <!-- Decision Diamond 1: Coupon (Top=500, Bottom=590, Left=910, Right=1110) -->
+      <div id="node-dec-coupon" class="drawio-diamond" style="left: 910px; top: 500px; width: 200px; height: 90px;">
+        <svg viewBox="0 0 200 90">
+          <polygon class="diamond-polygon" points="100,2 198,45 100,88 2,45" />
+        </svg>
+        <div class="diamond-text">
+          <div class="shape-title">Coupon Hợp Lệ?</div>
+          <div class="shape-desc">MinOrder, Expiry, Quota</div>
+        </div>
+      </div>
+
+      <div id="node-coupon-err" class="drawio-shape err" style="left: 460px; top: 510px; width: 260px; height: 70px;">
+        <div class="shape-title">400 Bad Request: COUPON_INVALID</div>
+        <div class="shape-desc">Mã coupon hết hạn hoặc chưa đạt giá trị tối thiểu</div>
+      </div>
+
+      <!-- Decision Diamond 2: Stock (Top=660, Bottom=750, Left=910, Right=1110) -->
+      <div id="node-dec-stock" class="drawio-diamond" style="left: 910px; top: 660px; width: 200px; height: 90px;">
+        <svg viewBox="0 0 200 90">
+          <polygon class="diamond-polygon" points="100,2 198,45 100,88 2,45" />
+        </svg>
+        <div class="diamond-text">
+          <div class="shape-title">Đủ Tồn Kho?</div>
+          <div class="shape-desc">OnHand - Reserved >= Qty</div>
+        </div>
+      </div>
+
+      <div id="node-stock-err" class="drawio-shape err" style="left: 460px; top: 670px; width: 260px; height: 70px;">
+        <div class="shape-title">400 Bad Request: OUT_OF_STOCK</div>
+        <div class="shape-desc">Sản phẩm trong giỏ đã hết hàng hoặc không đủ tồn</div>
+      </div>
+
+      <div id="node-lock-reserve" class="drawio-shape store" style="left: 1340px; top: 670px; width: 280px; height: 70px;">
+        <div class="shape-title">🔒 Phase 1: Stock Reservation</div>
+        <div class="shape-desc">UPDATE Inventories SET QuantityReserved += @qty</div>
+      </div>
+
+      <div id="node-save-order" class="drawio-shape store" style="left: 1340px; top: 790px; width: 280px; height: 70px;">
+        <div class="shape-title">💾 INSERT Order & Clear Cart</div>
+        <div class="shape-desc">Status = PendingPayment, DELETE CartItems</div>
+      </div>
+
+      <div id="node-commit-tx" class="drawio-shape ok" style="left: 1340px; top: 910px; width: 280px; height: 70px;">
+        <div class="shape-title">⚡ Commit DB Transaction</div>
+        <div class="shape-desc">Xác nhận giao dịch, Publish OrderCreatedEvent</div>
+      </div>
+
+      <div id="node-order-success" class="drawio-shape ok" style="left: 60px; top: 910px; width: 260px; height: 70px;">
+        <div class="shape-title">🎉 Đặt Hàng Thành Công (201 Created)</div>
+        <div class="shape-desc">Nhận OrderCode: DH20261106-0042 + VietQR</div>
+      </div>
+
+      <!-- ── TIER 4: EDGE TEXT PILLS (Z-INDEX 22, PRECISELY CENTERED) ── -->
+      <!-- Tier 1 Pills -->
+      <div class="edge-pill" style="left: 390px; top: 145px;">1. /checkout-preview</div>
+      <div class="edge-pill" style="left: 800px; top: 145px;">2. Calculate Fees</div>
+      <div class="edge-pill" style="left: 1240px; top: 145px;">3. Query DB</div>
+      <div class="edge-pill" style="left: 830px; top: 245px;">4. Return 200 Preview Quote</div>
+
+      <!-- Tier 2 Pills -->
+      <div class="edge-pill" style="left: 390px; top: 405px;">5. POST /from-cart</div>
+      <div class="edge-pill" style="left: 800px; top: 405px;">6. Execute Command</div>
+      <div class="edge-pill" style="left: 1010px; top: 470px;">7. Validate Coupon</div>
+
+      <div class="edge-pill no" style="left: 815px; top: 545px;">Không hợp lệ (400)</div>
+      <div class="edge-pill yes" style="left: 1010px; top: 625px;">Hợp lệ (YES)</div>
+
+      <div class="edge-pill no" style="left: 815px; top: 705px;">Hết hàng (Rollback 400)</div>
+      <div class="edge-pill yes" style="left: 1225px; top: 705px;">Đủ tồn kho -> Khóa giữ chỗ</div>
+
+      <div class="edge-pill" style="left: 1480px; top: 765px;">8. Lưu đơn hàng</div>
+      <div class="edge-pill" style="left: 1480px; top: 885px;">9. Commit giao dịch</div>
+      <div class="edge-pill" style="left: 830px; top: 945px;">10. Trả về kết quả 201 Created & VietQR</div>
+    </div>
+
+    <!-- ════════ VIEW 2: SEQUENCE DIAGRAM CANVAS ════════ -->
+    <div id="view-seq" class="canvas-content" style="display: none; min-width: 1700px; min-height: 850px;">
+      
+      <!-- Sequence Actors -->
+      <div class="seq-actor-box" style="left: 50px; top: 40px; width: 140px;">Buyer / Browser</div>
+      <div class="seq-actor-box" style="left: 340px; top: 40px; width: 160px;">OrderController</div>
+      <div class="seq-actor-box" style="left: 640px; top: 40px; width: 180px;">CreateOrderHandler</div>
+      <div class="seq-actor-box" style="left: 950px; top: 40px; width: 170px;">InventoryService</div>
+      <div class="seq-actor-box" style="left: 1240px; top: 40px; width: 160px;">CouponService</div>
+      <div class="seq-actor-box" style="left: 1510px; top: 40px; width: 150px;">PostgreSQL / EF Core</div>
+
+      <!-- Lifelines -->
+      <div class="seq-lifeline" style="left: 120px; top: 85px; height: 720px;"></div>
+      <div class="seq-lifeline" style="left: 420px; top: 85px; height: 720px;"></div>
+      <div class="seq-lifeline" style="left: 730px; top: 85px; height: 720px;"></div>
+      <div class="seq-lifeline" style="left: 1035px; top: 85px; height: 720px;"></div>
+      <div class="seq-lifeline" style="left: 1320px; top: 85px; height: 720px;"></div>
+      <div class="seq-lifeline" style="left: 1585px; top: 85px; height: 720px;"></div>
+
+      <!-- Sequence SVG Message Arrows -->
+      <svg class="drawio-svg-layer" width="1700" height="850">
+        <defs>
+          <marker id="s-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#3B82F6" />
+          </marker>
+          <marker id="s-arr-ok" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#52C41A" />
+          </marker>
+          <marker id="s-arr-err" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#F5222D" />
+          </marker>
+        </defs>
+
+        <!-- 1. Submit Order -->
+        <line x1="120" y1="140" x2="420" y2="140" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="420" y1="180" x2="730" y2="180" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+
+        <!-- 2. Validate Coupon -->
+        <line x1="730" y1="230" x2="1320" y2="230" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="1320" y1="270" x2="730" y2="270" stroke="#52C41A" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#s-arr-ok)" />
+
+        <!-- 3. Check Stock Availability -->
+        <line x1="730" y1="330" x2="1035" y2="330" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="1035" y1="360" x2="1585" y2="360" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="1585" y1="400" x2="1035" y2="400" stroke="#52C41A" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#s-arr-ok)" />
+        <line x1="1035" y1="430" x2="730" y2="430" stroke="#52C41A" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#s-arr-ok)" />
+
+        <!-- 4. Phase 1 Stock Reserve -->
+        <line x1="730" y1="490" x2="1035" y2="490" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="1035" y1="520" x2="1585" y2="520" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="1585" y1="560" x2="1035" y2="560" stroke="#52C41A" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#s-arr-ok)" />
+        <line x1="1035" y1="590" x2="730" y2="590" stroke="#52C41A" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#s-arr-ok)" />
+
+        <!-- 5. Save Order & Clear Cart Items -->
+        <line x1="730" y1="640" x2="1585" y2="640" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="1585" y1="680" x2="730" y2="680" stroke="#52C41A" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#s-arr-ok)" />
+
+        <!-- 6. Return Response 201 Created -->
+        <line x1="730" y1="720" x2="420" y2="720" stroke="#52C41A" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#s-arr-ok)" />
+        <line x1="420" y1="750" x2="120" y2="750" stroke="#52C41A" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#s-arr-ok)" />
+      </svg>
+
+      <!-- Message Text Labels -->
+      <span class="seq-msg-label" style="left: 140px; top: 125px;">1. POST /api/v1/orders/from-cart (AddressId, Coupon, Items)</span>
+      <span class="seq-msg-label" style="left: 440px; top: 165px;">2. FluentValidation -> mediator.Send(CreateOrderCommand)</span>
+      <span class="seq-msg-label" style="left: 760px; top: 215px;">3. ValidateCouponAsync(code, subtotal, userId)</span>
+      <span class="seq-msg-label" style="left: 780px; top: 255px;">Coupon Valid: Discount applied, quota check passed</span>
+      
+      <span class="seq-msg-label" style="left: 750px; top: 315px;">4. CheckStockAvailabilityAsync(skuIds, quantities)</span>
+      <span class="seq-msg-label" style="left: 1100px; top: 345px;">SELECT OnHand, Reserved FROM Inventories WHERE SkuId IN (...)</span>
+      <span class="seq-msg-label" style="left: 1100px; top: 385px;">Available = OnHand - Reserved >= RequestedQty</span>
+      <span class="seq-msg-label" style="left: 770px; top: 415px;">Stock OK (Đủ tồn kho cho tất cả SKU)</span>
+
+      <span class="seq-msg-label" style="left: 750px; top: 475px;">5. ReserveStockAsync(skuList) [Phase 1 Reservation]</span>
+      <span class="seq-msg-label" style="left: 1100px; top: 505px;">UPDATE Inventories SET QuantityReserved = QuantityReserved + @qty</span>
+      <span class="seq-msg-label" style="left: 1100px; top: 545px;">Success: Reserved stock locked</span>
+      <span class="seq-msg-label" style="left: 780px; top: 575px;">Stock Reservation Lock Confirmed</span>
+
+      <span class="seq-msg-label" style="left: 780px; top: 625px;">6. INSERT INTO Orders, OrderItems; DELETE FROM CartItems</span>
+      <span class="seq-msg-label" style="left: 800px; top: 665px;">Transaction Committed: OrderStatus = PendingPayment</span>
+      <span class="seq-msg-label" style="left: 450px; top: 705px;">Return OrderDto (OrderId, OrderNumber: "DH...")</span>
+      <span class="seq-msg-label" style="left: 140px; top: 735px;">201 Created: { orderId: 1042, code: "DH20261106-0042", qrUrl: "..." }</span>
+
+      <!-- Activations -->
+      <div class="seq-activation" style="left: 414px; top: 140px; height: 610px;"></div>
+      <div class="seq-activation" style="left: 724px; top: 180px; height: 540px;"></div>
+      <div class="seq-activation" style="left: 1314px; top: 230px; height: 40px;"></div>
+      <div class="seq-activation" style="left: 1029px; top: 330px; height: 100px;"></div>
+      <div class="seq-activation" style="left: 1029px; top: 490px; height: 100px;"></div>
+      <div class="seq-activation" style="left: 1579px; top: 360px; height: 40px;"></div>
+      <div class="seq-activation" style="left: 1579px; top: 520px; height: 40px;"></div>
+      <div class="seq-activation" style="left: 1579px; top: 640px; height: 40px;"></div>
+    </div>
+
+  </main>
+
+  <!-- Status Bar Footer -->
+  <footer class="drawio-footer">
+    <div class="footer-stat">
+      <span><span class="status-dot"></span> Ordering & Two-Phase Stock Reservation Architecture</span>
+      <span>•</span>
+      <span>4 Swimlanes</span>
+      <span>•</span>
+      <span>11 Clean Aligned Nodes</span>
+      <span>•</span>
+      <span>Single Coordinate System</span>
+    </div>
+    <div class="footer-stat">
+      <span>Phase 1: Reserve Stock -> Phase 2: Deduct OnHand Upon Payment</span>
+      <span>•</span>
+      <span>Draw.io Design Standard</span>
+    </div>
+  </footer>
+
+  <!-- Interactive JavaScript Engine -->
+  <script>
+    let currentZoom = 1.0;
+
+    function switchView(mode) {
+      const flowView = document.getElementById('view-flow');
+      const seqView = document.getElementById('view-seq');
+      const btnFlow = document.getElementById('tab-flow');
+      const btnSeq = document.getElementById('tab-seq');
+
+      if (mode === 'flow') {
+        flowView.style.display = 'block';
+        seqView.style.display = 'none';
+        btnFlow.classList.add('active');
+        btnSeq.classList.remove('active');
+      } else {
+        flowView.style.display = 'none';
+        seqView.style.display = 'block';
+        btnSeq.classList.add('active');
+        btnFlow.classList.remove('active');
+      }
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const themeBtn = document.getElementById('theme-btn');
+      const isDark = html.getAttribute('data-theme') === 'dark';
+
+      if (isDark) {
+        html.setAttribute('data-theme', 'light');
+        themeBtn.innerHTML = '🌙 Dark';
+      } else {
+        html.setAttribute('data-theme', 'dark');
+        themeBtn.innerHTML = '☀️ Light';
+      }
+    }
+
+    function zoomCanvas(delta) {
+      currentZoom = Math.min(Math.max(0.5, currentZoom + delta), 2.0);
+      applyZoom();
+    }
+
+    function resetZoom() {
+      currentZoom = 1.0;
+      applyZoom();
+    }
+
+    function applyZoom() {
+      const flow = document.getElementById('view-flow');
+      const seq = document.getElementById('view-seq');
+      flow.style.transform = `scale(${currentZoom})`;
+      seq.style.transform = `scale(${currentZoom})`;
+      document.getElementById('zoom-level').innerText = `${Math.round(currentZoom * 100)}%`;
+    }
+
+    // Interactive Drag to Pan
+    const viewport = document.getElementById('viewport');
+    let isPanning = false;
+    let startX, startY, scrollLeft, scrollTop;
+
+    viewport.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.drawio-shape') || e.target.closest('.drawio-diamond') || e.target.closest('button')) return;
+      isPanning = true;
+      startX = e.pageX - viewport.offsetLeft;
+      startY = e.pageY - viewport.offsetTop;
+      scrollLeft = viewport.scrollLeft;
+      scrollTop = viewport.scrollTop;
+    });
+
+    viewport.addEventListener('mouseleave', () => isPanning = false);
+    viewport.addEventListener('mouseup', () => isPanning = false);
+
+    viewport.addEventListener('mousemove', (e) => {
+      if (!isPanning) return;
+      e.preventDefault();
+      const x = e.pageX - viewport.offsetLeft;
+      const y = e.pageY - viewport.offsetTop;
+      const walkX = (x - startX) * 1.4;
+      const walkY = (y - startY) * 1.4;
+      viewport.scrollLeft = scrollLeft - walkX;
+      viewport.scrollTop = scrollTop - walkY;
+    });
+
+    // SCENARIO SIMULATOR WITH GLOWING RUNNING FLOWS & HALOS
+    function playScenario(scenario, btn) {
+      document.querySelectorAll('.sc-chip').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+
+      // Clear all active flows and glowing halos
+      document.querySelectorAll('.drawio-line').forEach(l => {
+        l.classList.remove('active-flow', 'blue', 'ok', 'err', 'warn');
+      });
+      document.querySelectorAll('.drawio-shape, .drawio-diamond').forEach(s => {
+        s.classList.remove('node-highlight', 'blue', 'ok', 'err', 'warn');
+      });
+
+      if (scenario === 'preview') {
+        highlightPath([
+          { id: 'flow-user-preview', color: 'blue' },
+          { id: 'flow-preview-calc', color: 'blue' },
+          { id: 'flow-calc-db', color: 'blue' },
+          { id: 'flow-db-quote', color: 'ok' },
+          { id: 'flow-quote-return', color: 'ok' }
+        ]);
+        highlightNodes([
+          { id: 'node-cart-screen', color: 'blue' },
+          { id: 'node-checkout-preview-ep', color: 'blue' },
+          { id: 'node-calc-preview', color: 'blue' },
+          { id: 'node-db-pricing', color: 'blue' },
+          { id: 'node-quote-dto', color: 'ok' },
+          { id: 'node-quote-display', color: 'ok' }
+        ]);
+      } else if (scenario === 'checkout-success') {
+        highlightPath([
+          { id: 'flow-user-submit', color: 'blue' },
+          { id: 'flow-submit-handler', color: 'blue' },
+          { id: 'flow-handler-coupon', color: 'blue' },
+          { id: 'flow-coupon-valid', color: 'ok' },
+          { id: 'flow-stock-reserve', color: 'ok' },
+          { id: 'flow-reserve-insert', color: 'ok' },
+          { id: 'flow-insert-commit', color: 'ok' },
+          { id: 'flow-commit-client', color: 'ok' }
+        ]);
+        highlightNodes([
+          { id: 'node-submit-btn', color: 'blue' },
+          { id: 'node-submit-order-ep', color: 'blue' },
+          { id: 'node-validate-req', color: 'blue' },
+          { id: 'node-dec-coupon', color: 'ok' },
+          { id: 'node-dec-stock', color: 'ok' },
+          { id: 'node-lock-reserve', color: 'ok' },
+          { id: 'node-save-order', color: 'ok' },
+          { id: 'node-commit-tx', color: 'ok' },
+          { id: 'node-order-success', color: 'ok' }
+        ]);
+      } else if (scenario === 'out-of-stock') {
+        highlightPath([
+          { id: 'flow-user-submit', color: 'blue' },
+          { id: 'flow-submit-handler', color: 'blue' },
+          { id: 'flow-handler-coupon', color: 'blue' },
+          { id: 'flow-coupon-valid', color: 'ok' },
+          { id: 'flow-stock-outofstock', color: 'err' }
+        ]);
+        highlightNodes([
+          { id: 'node-submit-btn', color: 'blue' },
+          { id: 'node-submit-order-ep', color: 'blue' },
+          { id: 'node-validate-req', color: 'blue' },
+          { id: 'node-dec-coupon', color: 'ok' },
+          { id: 'node-dec-stock', color: 'err' },
+          { id: 'node-stock-err', color: 'err' }
+        ]);
+      } else if (scenario === 'coupon-limit') {
+        highlightPath([
+          { id: 'flow-user-submit', color: 'blue' },
+          { id: 'flow-submit-handler', color: 'blue' },
+          { id: 'flow-handler-coupon', color: 'blue' },
+          { id: 'flow-coupon-invalid', color: 'err' }
+        ]);
+        highlightNodes([
+          { id: 'node-submit-btn', color: 'blue' },
+          { id: 'node-submit-order-ep', color: 'blue' },
+          { id: 'node-validate-req', color: 'blue' },
+          { id: 'node-dec-coupon', color: 'err' },
+          { id: 'node-coupon-err', color: 'err' }
+        ]);
+      } else if (scenario === 'all') {
+        highlightPath([
+          { id: 'flow-user-preview', color: 'blue' },
+          { id: 'flow-preview-calc', color: 'blue' },
+          { id: 'flow-calc-db', color: 'blue' },
+          { id: 'flow-db-quote', color: 'ok' },
+          { id: 'flow-quote-return', color: 'ok' },
+          { id: 'flow-user-submit', color: 'blue' },
+          { id: 'flow-submit-handler', color: 'blue' },
+          { id: 'flow-handler-coupon', color: 'blue' },
+          { id: 'flow-coupon-valid', color: 'ok' },
+          { id: 'flow-stock-reserve', color: 'ok' },
+          { id: 'flow-reserve-insert', color: 'ok' },
+          { id: 'flow-insert-commit', color: 'ok' },
+          { id: 'flow-commit-client', color: 'ok' }
+        ]);
+        highlightNodes([
+          { id: 'node-cart-screen', color: 'blue' },
+          { id: 'node-submit-btn', color: 'blue' },
+          { id: 'node-dec-coupon', color: 'ok' },
+          { id: 'node-dec-stock', color: 'ok' },
+          { id: 'node-lock-reserve', color: 'ok' },
+          { id: 'node-commit-tx', color: 'ok' },
+          { id: 'node-order-success', color: 'ok' }
+        ]);
+      }
+    }
+
+    function highlightPath(paths) {
+      paths.forEach(({ id, color }) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.add('active-flow', color);
+          if (color === 'blue') el.setAttribute('marker-end', 'url(#m-arr-blue)');
+          else if (color === 'ok') el.setAttribute('marker-end', 'url(#m-arr-ok)');
+          else if (color === 'err') el.setAttribute('marker-end', 'url(#m-arr-err)');
+          else if (color === 'warn') el.setAttribute('marker-end', 'url(#m-arr-warn)');
+        }
+      });
+    }
+
+    function highlightNodes(nodes) {
+      nodes.forEach(({ id, color }) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('node-highlight', color);
+      });
+    }
+
+    // Initialize all flow on load
+    window.addEventListener('DOMContentLoaded', () => {
+      playScenario('all', document.querySelector('.sc-chip.active'));
+    });
+  </script>
+</body>
+</html>

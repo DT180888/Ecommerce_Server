@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Catalog & Merchandising Architecture · Diagrams.net (Draw.io) Style Edition</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── DRAW.IO THEME SYSTEM: LIGHT & DARK ── */
+    :root[data-theme="light"] {
+      --canvas-bg: #FFFFFF;
+      --grid-line: #E5E7EB;
+      --bar-bg: #F8F9FA;
+      --bar-border: #D1D5DB;
+      --text-main: #1F2937;
+      --text-muted: #6B7280;
+      
+      --c-proc-fill: #DAE8FC; --c-proc-stroke: #6C8EBF; --c-proc-text: #000000;
+      --c-dec-fill: #FFF2CC;  --c-dec-stroke: #D6B656;  --c-dec-text: #000000;
+      --c-ok-fill: #D5E8D4;   --c-ok-stroke: #82B366;   --c-ok-text: #000000;
+      --c-err-fill: #F8CECC;  --c-err-stroke: #B85450;  --c-err-text: #000000;
+      --c-store-fill: #E1D5E7;--c-store-stroke: #9673A6;--c-store-text: #000000;
+      --c-lane-fill: #F5F5F5; --c-lane-stroke: #B3B3B3; --c-lane-hdr: #E6E6E6;
+      --line-color: #666666;
+      --pill-bg: #FFFFFF;
+      --pill-border: #B3B3B3;
+      --pill-text: #333333;
+    }
+
+    :root[data-theme="dark"] {
+      --canvas-bg: #1E1E1E;
+      --grid-line: rgba(255, 255, 255, 0.05);
+      --bar-bg: #252526;
+      --bar-border: #3C3C3C;
+      --text-main: #F3F4F6;
+      --text-muted: #9CA3AF;
+      
+      --c-proc-fill: #1B2838; --c-proc-stroke: #4A90E2; --c-proc-text: #E1F5FE;
+      --c-dec-fill: #3D3215;  --c-dec-stroke: #FAAD14;  --c-dec-text: #FFE58F;
+      --c-ok-fill: #193322;   --c-ok-stroke: #52C41A;   --c-ok-text: #D9F7BE;
+      --c-err-fill: #3A1D1D;  --c-err-stroke: #F5222D;  --c-err-text: #FFCCC7;
+      --c-store-fill: #2D1C3A;--c-store-stroke: #722ED1;--c-store-text: #EFDBFF;
+      --c-lane-fill: #242424; --c-lane-stroke: #444444; --c-lane-hdr: #2D2D2D;
+      --line-color: #A0A0A0;
+      --pill-bg: #2A2A2A;
+      --pill-border: #444444;
+      --pill-text: #CCCCCC;
+    }
+
+    body {
+      background-color: var(--canvas-bg);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      user-select: none;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    /* ── DRAW.IO WORKSTATION TOPBAR ── */
+    .drawio-topbar {
+      height: 44px;
+      background: var(--bar-bg);
+      border-bottom: 1px solid var(--bar-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      z-index: 50;
+      flex-shrink: 0;
+      gap: 12px;
+    }
+
+    .drawio-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .drawio-logo-badge {
+      background: #F08705;
+      color: white;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 3px;
+      letter-spacing: 0.05em;
+      font-family: sans-serif;
+    }
+
+    .drawio-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .drawio-tag {
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 4px;
+      background: rgba(240, 135, 5, 0.15);
+      color: #F08705;
+      font-weight: 500;
+    }
+
+    .drawio-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .drawio-btn-group {
+      display: flex;
+      background: var(--canvas-bg);
+      border: 1px solid var(--bar-border);
+      border-radius: 4px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .drawio-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 3px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 120ms ease;
+    }
+
+    .drawio-btn:hover {
+      color: var(--text-main);
+      background: var(--bar-bg);
+    }
+
+    .drawio-btn.active {
+      background: #2563EB;
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .theme-toggle-btn {
+      background: var(--canvas-bg);
+      border: 1px solid var(--bar-border);
+      border-radius: 4px;
+      color: var(--text-main);
+      font-size: 12px;
+      padding: 4px 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 500;
+    }
+
+    .theme-toggle-btn:hover {
+      background: var(--bar-bg);
+    }
+
+    /* ── SCENARIO QUICK-SELECT BAR (SIMULATOR) ── */
+    .drawio-scenarios-bar {
+      background: var(--bar-bg);
+      border-bottom: 1px solid var(--bar-border);
+      padding: 6px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      overflow-x: auto;
+      z-index: 40;
+    }
+
+    .scenario-label {
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      text-transform: uppercase;
+      font-size: 10px;
+      letter-spacing: 0.05em;
+    }
+
+    .sc-chip {
+      background: var(--canvas-bg);
+      border: 1px solid var(--bar-border);
+      border-radius: 14px;
+      padding: 4px 12px;
+      color: var(--text-main);
+      font-size: 11px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 150ms ease;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .sc-chip:hover {
+      border-color: #3B82F6;
+      color: #3B82F6;
+      transform: translateY(-1px);
+    }
+
+    .sc-chip.active {
+      background: #1D4ED8;
+      border-color: #1D4ED8;
+      color: #FFFFFF;
+      font-weight: 600;
+      box-shadow: 0 0 10px rgba(59, 130, 246, 0.4);
+    }
+
+    /* ── CANVAS VIEWPORT WITH 20PX DRAW.IO GRID ── */
+    .drawio-viewport {
+      flex: 1;
+      position: relative;
+      overflow: auto;
+      background-color: var(--canvas-bg);
+      background-image: 
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 20px 20px;
+      cursor: grab;
+    }
+
+    .drawio-viewport:active {
+      cursor: grabbing;
+    }
+
+    .canvas-content {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      min-width: 1750px;
+      min-height: 850px;
+      padding: 30px;
+    }
+
+    /* ── STRICT 4-TIER DRAW.IO LAYERING ARCHITECTURE ── */
+    /* Tier 1: Swimlanes */
+    .drawio-swimlane {
+      position: absolute;
+      border: 1.5px solid var(--c-lane-stroke);
+      background: var(--c-lane-fill);
+      border-radius: 6px;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .swimlane-header {
+      height: 32px;
+      background: var(--c-lane-hdr);
+      border-bottom: 1.5px solid var(--c-lane-stroke);
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-main);
+      border-top-left-radius: 5px;
+      border-top-right-radius: 5px;
+    }
+
+    /* Tier 2: Connectors (SVG) */
+    .drawio-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1750px;
+      height: 850px;
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    .drawio-line {
+      fill: none;
+      stroke: var(--line-color);
+      stroke-width: 1.8;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      transition: stroke 200ms ease, stroke-width 200ms ease;
+    }
+
+    /* Animated Running Flow Pulse */
+    @keyframes flowPulse {
+      0% { stroke-dashoffset: 40; }
+      100% { stroke-dashoffset: 0; }
+    }
+
+    .drawio-line.active-flow {
+      stroke-dasharray: 8 6 !important;
+      animation: flowPulse 1.2s linear infinite !important;
+      stroke-width: 3.2px !important;
+    }
+
+    .drawio-line.active-flow.blue {
+      stroke: #3B82F6 !important;
+      filter: drop-shadow(0 0 6px rgba(59, 130, 246, 0.8));
+    }
+
+    .drawio-line.active-flow.ok {
+      stroke: #52C41A !important;
+      filter: drop-shadow(0 0 6px rgba(82, 196, 26, 0.8));
+    }
+
+    .drawio-line.active-flow.err {
+      stroke: #F5222D !important;
+      filter: drop-shadow(0 0 6px rgba(245, 34, 45, 0.8));
+    }
+
+    .drawio-line.active-flow.warn {
+      stroke: #FAAD14 !important;
+      filter: drop-shadow(0 0 6px rgba(250, 173, 20, 0.8));
+    }
+
+    /* Tier 3: Shape Nodes */
+    .drawio-shape {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 10px;
+      box-sizing: border-box;
+      z-index: 20;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.35;
+      cursor: default;
+      transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+    }
+
+    .drawio-shape:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Node Glowing Highlight */
+    .drawio-shape.node-highlight {
+      filter: drop-shadow(0 0 12px rgba(59, 130, 246, 0.8)) !important;
+      transform: scale(1.04) !important;
+      border-color: #3B82F6 !important;
+      z-index: 30 !important;
+    }
+
+    .drawio-shape.node-highlight.ok {
+      filter: drop-shadow(0 0 12px rgba(82, 196, 26, 0.8)) !important;
+      border-color: #52C41A !important;
+    }
+
+    .drawio-shape.node-highlight.err {
+      filter: drop-shadow(0 0 12px rgba(245, 34, 45, 0.8)) !important;
+      border-color: #F5222D !important;
+    }
+
+    .drawio-shape.node-highlight.warn {
+      filter: drop-shadow(0 0 12px rgba(250, 173, 20, 0.8)) !important;
+      border-color: #FAAD14 !important;
+    }
+
+    .drawio-shape.process {
+      border: 1.5px solid var(--c-proc-stroke);
+      background-color: var(--c-proc-fill);
+      color: var(--c-proc-text);
+      border-radius: 4px;
+    }
+
+    .drawio-shape.diamond {
+      border: 1.5px solid var(--c-dec-stroke);
+      background-color: var(--c-dec-fill);
+      color: var(--c-dec-text);
+      transform: rotate(45deg);
+      border-radius: 4px;
+    }
+
+    .drawio-shape.diamond:hover {
+      transform: rotate(45deg) scale(1.04);
+    }
+
+    .drawio-shape.diamond.node-highlight {
+      transform: rotate(45deg) scale(1.06) !important;
+    }
+
+    .diamond-inner {
+      transform: rotate(-45deg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 120px;
+      height: 120px;
+      pointer-events: none;
+    }
+
+    .drawio-shape.terminator-start {
+      border: 1.5px solid var(--c-ok-stroke);
+      background-color: var(--c-ok-fill);
+      color: var(--c-ok-text);
+      border-radius: 20px;
+      font-weight: 600;
+    }
+
+    .drawio-shape.terminator-end {
+      border: 1.5px solid var(--c-err-stroke);
+      background-color: var(--c-err-fill);
+      color: var(--c-err-text);
+      border-radius: 20px;
+      font-weight: 600;
+    }
+
+    .drawio-shape.database {
+      border: 1.5px solid var(--c-store-stroke);
+      background-color: var(--c-store-fill);
+      color: var(--c-store-text);
+      border-radius: 8px;
+    }
+
+    .node-title {
+      font-weight: 700;
+      font-size: 12px;
+      margin-bottom: 3px;
+    }
+
+    .node-desc {
+      font-size: 10.5px;
+      opacity: 0.85;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* Tier 4: Branch Decision Pills */
+    .drawio-pill {
+      position: absolute;
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      color: var(--pill-text);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 10px;
+      z-index: 25;
+      pointer-events: none;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+      transform: translate(-50%, -50%);
+    }
+
+    .drawio-pill.yes {
+      background: #193322;
+      border-color: #52C41A;
+      color: #D9F7BE;
+    }
+
+    .drawio-pill.no {
+      background: #3A1D1D;
+      border-color: #F5222D;
+      color: #FFCCC7;
+    }
+
+    /* ── SEQUENCE DIAGRAM STYLING ── */
+    .seq-actor-col {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      top: 30px;
+    }
+
+    .seq-actor-box {
+      width: 140px;
+      height: 44px;
+      border: 1.5px solid var(--c-proc-stroke);
+      background: var(--c-proc-fill);
+      color: var(--c-proc-text);
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 20;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+    }
+
+    .seq-actor-box.db {
+      border-color: var(--c-store-stroke);
+      background: var(--c-store-fill);
+      color: var(--c-store-text);
+    }
+
+    .seq-lifeline {
+      width: 2px;
+      background-image: linear-gradient(to bottom, var(--line-color) 60%, transparent 40%);
+      background-size: 2px 10px;
+      z-index: 10;
+    }
+
+    .seq-activation {
+      position: absolute;
+      width: 14px;
+      background: var(--c-proc-stroke);
+      border: 1px solid var(--text-main);
+      border-radius: 2px;
+      z-index: 18;
+      left: -6px;
+    }
+
+    .seq-msg-label {
+      position: absolute;
+      font-size: 11px;
+      color: var(--text-main);
+      background: var(--canvas-bg);
+      padding: 1px 6px;
+      border-radius: 3px;
+      border: 1px solid var(--bar-border);
+      z-index: 22;
+      white-space: nowrap;
+      transform: translateY(-50%);
+    }
+
+    .seq-alt-box {
+      position: absolute;
+      border: 1.5px dashed var(--c-dec-stroke);
+      background: rgba(250, 173, 20, 0.04);
+      border-radius: 6px;
+      z-index: 5;
+    }
+
+    .seq-alt-tag {
+      position: absolute;
+      top: 0;
+      left: 0;
+      background: var(--c-dec-stroke);
+      color: #000;
+      font-weight: 800;
+      font-size: 10px;
+      padding: 2px 8px;
+      border-top-left-radius: 4px;
+      border-bottom-right-radius: 4px;
+    }
+
+    /* ── STATUS FOOTER ── */
+    .drawio-footer {
+      height: 28px;
+      background: var(--bar-bg);
+      border-top: 1px solid var(--bar-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      font-size: 11px;
+      color: var(--text-muted);
+      z-index: 50;
+      flex-shrink: 0;
+    }
+
+    .footer-stat {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      background: #52C41A;
+      border-radius: 50%;
+      display: inline-block;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Topbar -->
+  <header class="drawio-topbar">
+    <div class="drawio-brand">
+      <span class="drawio-logo-badge">DRAW.IO</span>
+      <div class="drawio-title">
+        <span>02 · Danh Mục & Sản Phẩm (Catalog & Merchandising Flow)</span>
+        <span class="drawio-tag">Catalog Module</span>
+      </div>
+    </div>
+
+    <div class="drawio-actions">
+      <!-- Diagram Archetype Switcher -->
+      <div class="drawio-btn-group">
+        <button id="tab-flow" class="drawio-btn active" onclick="switchView('flow')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+          Sơ Đồ Khối (Flowchart)
+        </button>
+        <button id="tab-seq" class="drawio-btn" onclick="switchView('seq')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="3" x2="4" y2="21"></line><line x1="12" y1="3" x2="12" y2="21"></line><line x1="20" y1="3" x2="20" y2="21"></line><path d="M4 8h8"></path><path d="M12 14h8"></path></svg>
+          Sơ Đồ Tuần Tự (Sequence)
+        </button>
+      </div>
+
+      <!-- Zoom Controls -->
+      <div class="drawio-btn-group">
+        <button class="drawio-btn" onclick="zoomCanvas(-0.1)" title="Zoom Out">−</button>
+        <button id="zoom-level" class="drawio-btn" style="min-width: 44px; justify-content: center;" onclick="resetZoom()">100%</button>
+        <button class="drawio-btn" onclick="zoomCanvas(0.1)" title="Zoom In">+</button>
+      </div>
+
+      <!-- Theme Switcher -->
+      <button class="theme-toggle-btn" onclick="toggleTheme()" id="theme-btn">
+        ☀️ Light
+      </button>
+    </div>
+  </header>
+
+  <!-- Interactive Scenario Simulator Bar -->
+  <div class="drawio-scenarios-bar">
+    <span class="scenario-label">⚡ Mô phỏng luồng (Click để chạy flow):</span>
+    <button class="sc-chip active" id="sc-all" onclick="playScenario('all')">Toàn Cảnh</button>
+    <button class="sc-chip" id="sc-faceted" onclick="playScenario('faceted')">1. Tìm kiếm sản phẩm theo Bộ lọc (Faceted Search)</button>
+    <button class="sc-chip" id="sc-sku-detail" onclick="playScenario('sku-detail')">2. Xem Chi tiết & Chọn Biến thể SKU (Matrix)</button>
+    <button class="sc-chip" id="sc-admin-create" onclick="playScenario('admin-create')">3. Admin Đăng sản phẩm mới (Upload ảnh & Specs)</button>
+    <button class="sc-chip" id="sc-sku-create" onclick="playScenario('sku-create')">4. Admin Sinh Ma Trận SKU & Tồn kho ban đầu</button>
+  </div>
+
+  <!-- Canvas Viewport -->
+  <main class="drawio-viewport" id="viewport">
+    
+    <!-- ========================================== -->
+    <!-- VIEW 1: FLOWCHART CANVAS                   -->
+    <!-- ========================================== -->
+    <div id="view-flow" class="canvas-content" style="display: block; width: 1750px; height: 850px;">
+      
+      <!-- Tier 1: Swimlanes -->
+      <!-- Lane 1: Client / Search Frontend -->
+      <div class="drawio-swimlane" style="left: 40px; top: 30px; width: 340px; height: 780px;">
+        <div class="swimlane-header">1. Client · Storefront & Admin Portal</div>
+      </div>
+      <!-- Lane 2: Catalog Minimal APIs -->
+      <div class="drawio-swimlane" style="left: 410px; top: 30px; width: 360px; height: 780px;">
+        <div class="swimlane-header">2. Catalog Minimal APIs & Endpoints</div>
+      </div>
+      <!-- Lane 3: Handlers & Dynamic Specifications -->
+      <div class="drawio-swimlane" style="left: 800px; top: 30px; width: 440px; height: 780px;">
+        <div class="swimlane-header">3. MediatR Handlers & Dynamic EF Specs</div>
+      </div>
+      <!-- Lane 4: Database & Image Storage -->
+      <div class="drawio-swimlane" style="left: 1270px; top: 30px; width: 440px; height: 780px;">
+        <div class="swimlane-header">4. Persistence · Products, SKUs & Disk Storage</div>
+      </div>
+
+      <!-- Tier 2: Connectors (SVG) -->
+      <svg class="drawio-svg" width="1750" height="850" viewBox="0 0 1750 850">
+        <defs>
+          <marker id="arr-proc" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#888888" />
+          </marker>
+          <marker id="arr-yes" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#52C41A" />
+          </marker>
+          <marker id="arr-no" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#F5222D" />
+          </marker>
+          <marker id="arr-blue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#3B82F6" />
+          </marker>
+          <marker id="arr-warn" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#FAAD14" />
+          </marker>
+        </defs>
+
+        <!-- Lines with Unique IDs -->
+        <!-- Start -> Decision 1 -->
+        <path id="l-start" class="drawio-line" d="M 210 240 L 250 240" marker-end="url(#arr-proc)" />
+
+        <!-- Decision 1 -> BROWSE STORE -->
+        <path id="l-dec1-browse" class="drawio-line" d="M 310 180 L 310 100 L 460 100" marker-end="url(#arr-proc)" />
+        <!-- Decision 1 -> ADMIN MERCHANDISING -->
+        <path id="l-dec1-admin" class="drawio-line" d="M 310 300 L 310 400 L 460 400" marker-end="url(#arr-warn)" />
+
+        <!-- Browse: Faceted Filters -> Decision 2 -->
+        <path id="l-browse-spec" class="drawio-line" d="M 680 100 L 730 100" marker-end="url(#arr-proc)" />
+        <path id="l-spec-yes" class="drawio-line" d="M 790 160 L 790 180 L 860 180" marker-end="url(#arr-yes)" />
+        <path id="l-spec-no" class="drawio-line" d="M 850 100 L 890 100" marker-end="url(#arr-no)" />
+
+        <!-- Query DB Products -->
+        <path id="l-query-db" class="drawio-line" d="M 1080 180 L 1320 180" marker-end="url(#arr-proc)" />
+        <!-- DB Return Products -> Storefront -->
+        <path id="l-ret-products" class="drawio-line" d="M 1430 215 L 1430 250 L 210 250 L 210 215" marker-end="url(#arr-blue)" />
+
+        <!-- Admin: Upload Image -> Create Product -->
+        <path id="l-admin-upload" class="drawio-line" d="M 680 400 L 860 400" marker-end="url(#arr-warn)" />
+        <!-- Create Product -> Generate SKU Matrix -->
+        <path id="l-admin-sku" class="drawio-line" d="M 1080 400 L 860 520" marker-end="url(#arr-warn)" />
+        <!-- Save SKU to DB -->
+        <path id="l-save-skus" class="drawio-line" d="M 1080 520 L 1320 520" marker-end="url(#arr-yes)" />
+      </svg>
+
+      <!-- Tier 3: Shape Nodes with IDs -->
+
+      <!-- Lane 1 Nodes (Storefront & Admin) -->
+      <div id="node-ingress" class="drawio-shape terminator-start" style="left: 60px; top: 215px; width: 150px; height: 50px;">
+        <span class="node-title">Người Dùng / Admin</span>
+        <span class="node-desc">Duyệt sàn hoặc Quản trị</span>
+      </div>
+
+      <!-- Decision 1: Action Type? -->
+      <div id="node-dec-role" class="drawio-shape diamond" style="left: 250px; top: 180px; width: 120px; height: 120px;">
+        <div class="diamond-inner">
+          <span class="node-title">Thao Tác?</span>
+          <span class="node-desc">Khách hay Admin</span>
+        </div>
+      </div>
+
+      <!-- Lane 2 Nodes (Minimal APIs) -->
+      <div id="node-api-search" class="drawio-shape process" style="left: 460px; top: 70px; width: 220px; height: 60px;">
+        <span class="node-title">GET /api/v1/products</span>
+        <span class="node-desc">ListProducts Endpoint<br/>Hỗ trợ Category, Brand, Price, Specs</span>
+      </div>
+
+      <div id="node-api-admin" class="drawio-shape process" style="left: 460px; top: 370px; width: 220px; height: 60px;">
+        <span class="node-title">POST /api/v1/admin/products</span>
+        <span class="node-desc">CreateProduct Endpoint<br/>UploadTempImage & Product Info</span>
+      </div>
+
+      <!-- Lane 3 Nodes (Handlers & Dynamic EF Specs) -->
+      <!-- Decision 2: Has Faceted Filters? -->
+      <div id="node-dec-filters" class="drawio-shape diamond" style="left: 730px; top: 40px; width: 120px; height: 120px;">
+        <div class="diamond-inner">
+          <span class="node-title">Có Bộ Lọc?</span>
+          <span class="node-desc">Specs / Attributes</span>
+        </div>
+      </div>
+
+      <div id="node-spec-engine" class="drawio-shape process" style="left: 860px; top: 150px; width: 220px; height: 65px;">
+        <span class="node-title">Dynamic Specification Engine</span>
+        <span class="node-desc">Xây dựng IQueryable động<br/>WHERE Brand, Min/Max Price, Variant</span>
+      </div>
+
+      <div id="node-handler-admin" class="drawio-shape process" style="left: 860px; top: 370px; width: 220px; height: 65px;">
+        <span class="node-title">CreateProduct.Handler</span>
+        <span class="node-desc">Lưu CategoryIds, Slug, Name<br/>Di chuyển ảnh từ Temp -> Permanent</span>
+      </div>
+
+      <div id="node-sku-matrix" class="drawio-shape process" style="left: 860px; top: 490px; width: 220px; height: 65px;">
+        <span class="node-title">SKU Matrix Generator</span>
+        <span class="node-desc">Tạo biến thể (Color x Size)<br/>Tạo SKU Code & PriceMinor riêng</span>
+      </div>
+
+      <!-- Lane 4 Nodes (Persistence) -->
+      <div id="node-db-products" class="drawio-shape database" style="left: 1320px; top: 150px; width: 240px; height: 65px;">
+        <span class="node-title">Table: Products & Categories</span>
+        <span class="node-desc">SELECT p.* FROM Products p<br/>WHERE p.IsActive = 1</span>
+      </div>
+
+      <div id="node-db-skus" class="drawio-shape database" style="left: 1320px; top: 490px; width: 240px; height: 65px;">
+        <span class="node-title">Table: ProductSkus & Inventories</span>
+        <span class="node-desc">INSERT INTO ProductSkus<br/>Khởi tạo bản ghi tồn kho ban đầu</span>
+      </div>
+
+      <!-- Tier 4: Branch Decision Pills -->
+      <div class="drawio-pill yes" style="left: 310px; top: 140px;">Khách Duyệt Hàng</div>
+      <div class="drawio-pill no" style="left: 310px; top: 340px;">Admin Quản Trị</div>
+      <div class="drawio-pill yes" style="left: 790px; top: 165px;">Có bộ lọc Facets</div>
+      <div class="drawio-pill no" style="left: 865px; top: 100px;">Duyệt cơ bản</div>
+
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VIEW 2: SEQUENCE DIAGRAM CANVAS            -->
+    <!-- ========================================== -->
+    <div id="view-seq" class="canvas-content" style="display: none; width: 1750px; height: 850px;">
+      
+      <!-- Sequence Actors -->
+      <div class="seq-actor-col" style="left: 80px;">
+        <div class="seq-actor-box">Storefront / Buyer</div>
+        <div class="seq-lifeline" style="height: 750px;"></div>
+      </div>
+      <div class="seq-actor-col" style="left: 380px;">
+        <div class="seq-actor-box">Catalog Minimal API</div>
+        <div class="seq-lifeline" style="height: 750px;"></div>
+      </div>
+      <div class="seq-actor-col" style="left: 730px;">
+        <div class="seq-actor-box">ListProducts Handler</div>
+        <div class="seq-lifeline" style="height: 750px;"></div>
+      </div>
+      <div class="seq-actor-col" style="left: 1080px;">
+        <div class="seq-actor-box">Specification Builder</div>
+        <div class="seq-lifeline" style="height: 750px;"></div>
+      </div>
+      <div class="seq-actor-col" style="left: 1420px;">
+        <div class="seq-actor-box db">SQL Server (Catalog DB)</div>
+        <div class="seq-lifeline" style="height: 750px;"></div>
+      </div>
+
+      <!-- Alt Box: Faceted Search & Detail -->
+      <div class="seq-alt-box" style="left: 50px; top: 120px; width: 1460px; height: 260px;">
+        <div class="seq-alt-tag">LUỒNG 1: TÌM KIẾM THEO BỘ LỌC ĐA CHIỀU (FACETED FILTERING)</div>
+      </div>
+
+      <div class="seq-alt-box" style="left: 50px; top: 410px; width: 1460px; height: 350px;">
+        <div class="seq-alt-tag">LUỒNG 2: ADMIN TẠO SẢN PHẨM & SINH MA TRẬN SKU BIẾN THỂ</div>
+      </div>
+
+      <!-- Sequence Messages (SVG) -->
+      <svg class="drawio-svg" width="1750" height="850" viewBox="0 0 1750 850">
+        <defs>
+          <marker id="s-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#3B82F6" />
+          </marker>
+          <marker id="s-arr-ok" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#52C41A" />
+          </marker>
+        </defs>
+
+        <!-- Phase 1: Search -->
+        <line x1="150" y1="180" x2="450" y2="180" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="450" y1="210" x2="800" y2="210" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="800" y1="240" x2="1150" y2="240" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="1150" y1="270" x2="1490" y2="270" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="1490" y1="310" x2="150" y2="310" stroke="#52C41A" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#s-arr-ok)" />
+
+        <!-- Phase 2: Admin Create Product & SKU Matrix -->
+        <line x1="150" y1="470" x2="450" y2="470" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="450" y1="510" x2="1490" y2="510" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="1490" y1="560" x2="450" y2="560" stroke="#52C41A" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#s-arr-ok)" />
+        <line x1="450" y1="620" x2="1490" y2="620" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="1490" y1="670" x2="150" y2="670" stroke="#52C41A" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#s-arr-ok)" />
+      </svg>
+
+      <!-- Message Text Labels -->
+      <span class="seq-msg-label" style="left: 210px; top: 170px;">1. GET /api/v1/products?categoryId=5&minPrice=100000&brandId=2</span>
+      <span class="seq-msg-label" style="left: 550px; top: 200px;">2. mediator.Send(new ListProducts.Query(Params))</span>
+      <span class="seq-msg-label" style="left: 880px; top: 230px;">3. Xây dựng Expression Specification động</span>
+      <span class="seq-msg-label" style="left: 1220px; top: 260px;">4. SELECT Products JOIN Skus WHERE Filter Specs</span>
+      <span class="seq-msg-label" style="left: 230px; top: 300px;">5. 200 OK: Trả về Danh sách Sản phẩm phân trang & Danh mục Facets</span>
+
+      <span class="seq-msg-label" style="left: 230px; top: 460px;">6. POST /api/v1/admin/products (Name, Slug, CategoryIds, ImageUrls)</span>
+      <span class="seq-msg-label" style="left: 820px; top: 500px;">7. INSERT INTO Products & Chuyển ảnh lưu vĩnh viễn</span>
+      <span class="seq-msg-label" style="left: 820px; top: 550px;">8. ProductId = 101 được tạo thành công</span>
+      <span class="seq-msg-label" style="left: 810px; top: 610px;">9. POST /api/v1/admin/products/101/skus (Sinh ma trận SKU: Đỏ-S, Đỏ-M, Đen-S, Đen-M)</span>
+      <span class="seq-msg-label" style="left: 260px; top: 660px;">10. 201 Created: Toàn bộ biến thể SKU đã lưu và sẵn sàng mở bán!</span>
+
+      <!-- Activations -->
+      <div class="seq-activation" style="left: 444px; top: 180px; height: 130px;"></div>
+      <div class="seq-activation" style="left: 444px; top: 470px; height: 200px;"></div>
+      <div class="seq-activation" style="left: 794px; top: 210px; height: 70px;"></div>
+      <div class="seq-activation" style="left: 1144px; top: 240px; height: 40px;"></div>
+      <div class="seq-activation" style="left: 1484px; top: 270px; height: 40px;"></div>
+      <div class="seq-activation" style="left: 1484px; top: 510px; height: 50px;"></div>
+      <div class="seq-activation" style="left: 1484px; top: 620px; height: 50px;"></div>
+    </div>
+
+  </main>
+
+  <!-- Status Footer -->
+  <footer class="drawio-footer">
+    <div class="footer-stat">
+      <span><span class="status-dot"></span> Đã kết nối Catalog Module</span>
+      <span>•</span>
+      <span>4 Swimlanes</span>
+      <span>•</span>
+      <span>8 State Nodes</span>
+      <span>•</span>
+      <span>7 Orthogonal Connectors</span>
+    </div>
+    <div class="footer-stat">
+      <span>Tính năng: Faceted Filtering & SKU Variants Matrix • Draw.io Design System Standard</span>
+    </div>
+  </footer>
+
+  <!-- Interactive JavaScript Engine with Scenario Simulator -->
+  <script>
+    let currentZoom = 1.0;
+
+    function switchView(mode) {
+      const flowView = document.getElementById('view-flow');
+      const seqView = document.getElementById('view-seq');
+      const btnFlow = document.getElementById('tab-flow');
+      const btnSeq = document.getElementById('tab-seq');
+
+      if (mode === 'flow') {
+        flowView.style.display = 'block';
+        seqView.style.display = 'none';
+        btnFlow.classList.add('active');
+        btnSeq.classList.remove('active');
+      } else {
+        flowView.style.display = 'none';
+        seqView.style.display = 'block';
+        btnSeq.classList.add('active');
+        btnFlow.classList.remove('active');
+      }
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const themeBtn = document.getElementById('theme-btn');
+      const isDark = html.getAttribute('data-theme') === 'dark';
+
+      if (isDark) {
+        html.setAttribute('data-theme', 'light');
+        themeBtn.innerHTML = '🌙 Dark';
+      } else {
+        html.setAttribute('data-theme', 'dark');
+        themeBtn.innerHTML = '☀️ Light';
+      }
+    }
+
+    function zoomCanvas(delta) {
+      currentZoom = Math.min(Math.max(0.5, currentZoom + delta), 2.0);
+      applyZoom();
+    }
+
+    function resetZoom() {
+      currentZoom = 1.0;
+      applyZoom();
+    }
+
+    function applyZoom() {
+      const flow = document.getElementById('view-flow');
+      const seq = document.getElementById('view-seq');
+      flow.style.transform = `scale(${currentZoom})`;
+      seq.style.transform = `scale(${currentZoom})`;
+      document.getElementById('zoom-level').innerText = `${Math.round(currentZoom * 100)}%`;
+    }
+
+    // ── SCENARIO SIMULATOR WITH ANIMATED FLOW PULSE & NODE HIGHLIGHT ──
+    function playScenario(scenario) {
+      document.querySelectorAll('.sc-chip').forEach(btn => btn.classList.remove('active'));
+      const activeBtn = document.getElementById('sc-' + scenario);
+      if (activeBtn) activeBtn.classList.add('active');
+
+      // Clear previous animations
+      const allLines = document.querySelectorAll('.drawio-line');
+      allLines.forEach(l => l.classList.remove('active-flow', 'blue', 'ok', 'err', 'warn'));
+
+      const allNodes = document.querySelectorAll('.drawio-shape');
+      allNodes.forEach(n => n.classList.remove('node-highlight', 'ok', 'err', 'warn'));
+
+      let lines = [];
+      let nodes = [];
+      let mood = 'blue';
+
+      switch (scenario) {
+        case 'faceted':
+          lines = ['l-start', 'l-dec1-browse', 'l-browse-spec', 'l-spec-yes', 'l-query-db', 'l-ret-products'];
+          nodes = ['node-ingress', 'node-dec-role', 'node-api-search', 'node-dec-filters', 'node-spec-engine', 'node-db-products'];
+          mood = 'blue';
+          break;
+
+        case 'sku-detail':
+          lines = ['l-start', 'l-dec1-browse', 'l-browse-spec', 'l-spec-no', 'l-query-db', 'l-ret-products'];
+          nodes = ['node-ingress', 'node-dec-role', 'node-api-search', 'node-dec-filters', 'node-db-products'];
+          mood = 'ok';
+          break;
+
+        case 'admin-create':
+          lines = ['l-start', 'l-dec1-admin', 'l-admin-upload'];
+          nodes = ['node-ingress', 'node-dec-role', 'node-api-admin', 'node-handler-admin'];
+          mood = 'warn';
+          break;
+
+        case 'sku-create':
+          lines = ['l-start', 'l-dec1-admin', 'l-admin-upload', 'l-admin-sku', 'l-save-skus'];
+          nodes = ['node-ingress', 'node-dec-role', 'node-api-admin', 'node-handler-admin', 'node-sku-matrix', 'node-db-skus'];
+          mood = 'ok';
+          break;
+
+        case 'all':
+        default:
+          return;
+      }
+
+      // Animate lines
+      lines.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('active-flow', mood);
+      });
+
+      // Highlight nodes
+      nodes.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('node-highlight', mood);
+      });
+    }
+  </script>
+</body>
+</html>

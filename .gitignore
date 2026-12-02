@@ -1,0 +1,39 @@
+## Ignore Visual Studio & .NET build output
+.vs/
+bin/
+obj/
+*.user
+*.userosscache
+*.sln.docstates
+*.suo
+*.userprefs
+*.pidb
+*.appstate
+
+# Publish output & logs
+publish/
+*.log
+
+# Local & environment-specific configuration / secrets
+appsettings.*.json
+!appsettings.*.example.json
+.env
+.env.*
+!.env.example
+secrets.json
+*.pfx
+*.pem
+*.key
+*.p12
+
+# Temporary uploaded files
+ECommerce_API/wwwroot/uploads/tmp/
+
+# Editor / OS / local AI config
+.agents/
+.claude/
+skills-lock.json
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store

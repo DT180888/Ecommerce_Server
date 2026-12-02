@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Payments & Webhook IPN Architecture · Diagrams.net Edition</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root[data-theme="light"] {
+      --canvas-bg: #FFFFFF;
+      --grid-line: #E5E7EB;
+      --bar-bg: #F8F9FA;
+      --bar-border: #D1D5DB;
+      --text-main: #1F2937;
+      --text-muted: #6B7280;
+      
+      --c-proc-fill: #DAE8FC; --c-proc-stroke: #6C8EBF; --c-proc-text: #000000;
+      --c-dec-fill: #FFF2CC;  --c-dec-stroke: #D6B656;  --c-dec-text: #000000;
+      --c-ok-fill: #D5E8D4;   --c-ok-stroke: #82B366;   --c-ok-text: #000000;
+      --c-err-fill: #F8CECC;  --c-err-stroke: #B85450;  --c-err-text: #000000;
+      --c-store-fill: #E1D5E7;--c-store-stroke: #9673A6;--c-store-text: #000000;
+      --c-lane-fill: #F5F5F5; --c-lane-stroke: #B3B3B3; --c-lane-hdr: #E6E6E6;
+      --line-color: #666666;
+      --seq-line: #9CA3AF;
+      --seq-box-fill: #F3F4F6;
+      --seq-box-stroke: #D1D5DB;
+    }
+
+    :root[data-theme="dark"] {
+      --canvas-bg: #1E1E1E;
+      --grid-line: rgba(255, 255, 255, 0.05);
+      --bar-bg: #252526;
+      --bar-border: #3C3C3C;
+      --text-main: #F3F4F6;
+      --text-muted: #9CA3AF;
+      
+      --c-proc-fill: #1B2838; --c-proc-stroke: #4A90E2; --c-proc-text: #E1F5FE;
+      --c-dec-fill: #3D3215;  --c-dec-stroke: #FAAD14;  --c-dec-text: #FFE58F;
+      --c-ok-fill: #193322;   --c-ok-stroke: #52C41A;   --c-ok-text: #D9F7BE;
+      --c-err-fill: #3A1D1D;  --c-err-stroke: #F5222D;  --c-err-text: #FFCCC7;
+      --c-store-fill: #2D1C3A;--c-store-stroke: #722ED1;--c-store-text: #EFDBFF;
+      --c-lane-fill: #242424; --c-lane-stroke: #444444; --c-lane-hdr: #2D2D2D;
+      --line-color: #888888;
+      --seq-line: #4B5563;
+      --seq-box-fill: #2A2A2A;
+      --seq-box-stroke: #444444;
+    }
+
+    body {
+      background-color: var(--canvas-bg);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      user-select: none;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    /* ── DRAW.IO WORKSTATION TOPBAR ── */
+    .drawio-topbar {
+      height: 44px;
+      background: var(--bar-bg);
+      border-bottom: 1px solid var(--bar-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      z-index: 50;
+      flex-shrink: 0;
+      gap: 12px;
+    }
+
+    .drawio-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .drawio-logo-badge {
+      background: #F08705;
+      color: white;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 3px;
+      letter-spacing: 0.05em;
+    }
+
+    .drawio-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .drawio-tag {
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 4px;
+      background: rgba(240, 135, 5, 0.15);
+      color: #F08705;
+      font-weight: 500;
+    }
+
+    .drawio-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .drawio-btn-group {
+      display: flex;
+      background: var(--canvas-bg);
+      border: 1px solid var(--bar-border);
+      border-radius: 4px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .drawio-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 3px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 120ms ease;
+    }
+
+    .drawio-btn:hover {
+      color: var(--text-main);
+      background: var(--bar-bg);
+    }
+
+    .drawio-btn.active {
+      background: #2563EB;
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .theme-toggle-btn {
+      background: var(--canvas-bg);
+      border: 1px solid var(--bar-border);
+      border-radius: 4px;
+      color: var(--text-main);
+      font-size: 12px;
+      padding: 4px 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 500;
+    }
+
+    .theme-toggle-btn:hover {
+      background: var(--bar-bg);
+    }
+
+    /* ── SCENARIO SIMULATOR BAR ── */
+    .drawio-scenarios-bar {
+      background: var(--bar-bg);
+      border-bottom: 1px solid var(--bar-border);
+      padding: 6px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      overflow-x: auto;
+      z-index: 40;
+    }
+
+    .scenario-label {
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      text-transform: uppercase;
+      font-size: 10px;
+      letter-spacing: 0.05em;
+    }
+
+    .sc-chip {
+      background: var(--canvas-bg);
+      border: 1px solid var(--bar-border);
+      border-radius: 14px;
+      padding: 3px 12px;
+      color: var(--text-main);
+      font-size: 11px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 150ms ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .sc-chip:hover {
+      border-color: #3B82F6;
+      color: #3B82F6;
+    }
+
+    .sc-chip.active {
+      background: #1D4ED8;
+      border-color: #1D4ED8;
+      color: #FFFFFF;
+      font-weight: 600;
+      box-shadow: 0 0 10px rgba(37, 99, 235, 0.4);
+    }
+
+    /* ── CANVAS VIEWPORT ── */
+    .drawio-viewport {
+      flex: 1;
+      position: relative;
+      overflow: auto;
+      background-color: var(--canvas-bg);
+      background-image: 
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 20px 20px;
+      cursor: grab;
+    }
+
+    .drawio-viewport:active {
+      cursor: grabbing;
+    }
+
+    .canvas-content {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      min-width: 1800px;
+      min-height: 900px;
+      padding: 30px;
+    }
+
+    /* ── DRAW.IO SWIMLANES ── */
+    .drawio-swimlane {
+      position: absolute;
+      border: 1.5px solid var(--c-lane-stroke);
+      background: var(--c-lane-fill);
+      border-radius: 6px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .drawio-swimlane-hdr {
+      height: 32px;
+      background: var(--c-lane-hdr);
+      border-bottom: 1px solid var(--c-lane-stroke);
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-main);
+      border-top-left-radius: 5px;
+      border-top-right-radius: 5px;
+    }
+
+    /* ── DRAW.IO SHAPES ── */
+    .drawio-shape {
+      position: absolute;
+      border-width: 1.5px;
+      border-style: solid;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 10px;
+      font-size: 12px;
+      line-height: 1.35;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+      transition: all 180ms cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 20;
+    }
+
+    .drawio-shape:hover {
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+      transform: translateY(-2px);
+      z-index: 25;
+    }
+
+    .drawio-shape.proc {
+      background: var(--c-proc-fill);
+      border-color: var(--c-proc-stroke);
+      color: var(--c-proc-text);
+      border-radius: 5px;
+    }
+
+    .drawio-shape.dec {
+      background: var(--c-dec-fill);
+      border-color: var(--c-dec-stroke);
+      color: var(--c-dec-text);
+      clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+      padding: 16px 20px;
+      font-weight: 600;
+    }
+
+    .drawio-shape.ok {
+      background: var(--c-ok-fill);
+      border-color: var(--c-ok-stroke);
+      color: var(--c-ok-text);
+      border-radius: 5px;
+    }
+
+    .drawio-shape.err {
+      background: var(--c-err-fill);
+      border-color: var(--c-err-stroke);
+      color: var(--c-err-text);
+      border-radius: 5px;
+    }
+
+    .drawio-shape.store {
+      background: var(--c-store-fill);
+      border-color: var(--c-store-stroke);
+      color: var(--c-store-text);
+      border-radius: 12px;
+    }
+
+    /* Node Highlight Halos for Scenarios */
+    .drawio-shape.node-highlight {
+      filter: drop-shadow(0 0 14px rgba(59, 130, 246, 0.95)) !important;
+      transform: scale(1.05) !important;
+      border-color: #3B82F6 !important;
+      z-index: 35 !important;
+    }
+    .drawio-shape.node-highlight.ok {
+      filter: drop-shadow(0 0 14px rgba(82, 196, 26, 0.95)) !important;
+      border-color: #52C41A !important;
+    }
+    .drawio-shape.node-highlight.err {
+      filter: drop-shadow(0 0 14px rgba(245, 34, 45, 0.95)) !important;
+      border-color: #F5222D !important;
+    }
+    .drawio-shape.node-highlight.warn {
+      filter: drop-shadow(0 0 14px rgba(250, 173, 20, 0.95)) !important;
+      border-color: #FAAD14 !important;
+    }
+
+    .shape-title {
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .shape-desc {
+      font-size: 10.5px;
+      opacity: 0.85;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* ── SVG CONNECTOR OVERLAY ── */
+    .drawio-svg-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .drawio-line {
+      fill: none;
+      stroke: var(--line-color);
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: stroke 200ms ease, stroke-width 200ms ease;
+    }
+
+    @keyframes flowPulse {
+      0% { stroke-dashoffset: 40; }
+      100% { stroke-dashoffset: 0; }
+    }
+
+    .drawio-line.active-flow {
+      stroke-dasharray: 8 6 !important;
+      animation: flowPulse 1.2s linear infinite !important;
+      stroke-width: 3.2px !important;
+    }
+
+    .drawio-line.active-flow.blue {
+      stroke: #3B82F6 !important;
+      filter: drop-shadow(0 0 6px rgba(59, 130, 246, 0.85));
+    }
+    .drawio-line.active-flow.ok {
+      stroke: #52C41A !important;
+      filter: drop-shadow(0 0 6px rgba(82, 196, 26, 0.85));
+    }
+    .drawio-line.active-flow.err {
+      stroke: #F5222D !important;
+      filter: drop-shadow(0 0 6px rgba(245, 34, 45, 0.85));
+    }
+    .drawio-line.active-flow.warn {
+      stroke: #FAAD14 !important;
+      filter: drop-shadow(0 0 6px rgba(250, 173, 20, 0.85));
+    }
+
+    /* ── EDGE TEXT PILLS ── */
+    .edge-pill {
+      position: absolute;
+      background: var(--bar-bg);
+      border: 1px solid var(--bar-border);
+      color: var(--text-main);
+      padding: 2px 8px;
+      font-size: 10px;
+      border-radius: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 600;
+      transform: translate(-50%, -50%);
+      z-index: 22;
+      pointer-events: auto;
+      white-space: nowrap;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    /* ── SEQUENCE VIEW ELEMENTS ── */
+    .seq-actor-box {
+      position: absolute;
+      background: var(--seq-box-fill);
+      border: 1.5px solid var(--seq-box-stroke);
+      color: var(--text-main);
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 16px;
+      text-align: center;
+      min-width: 150px;
+    }
+
+    .seq-lifeline {
+      position: absolute;
+      border-left: 2px dashed var(--seq-line);
+      width: 0;
+      z-index: 5;
+    }
+
+    .seq-activation {
+      position: absolute;
+      background: #3B82F6;
+      width: 12px;
+      border-radius: 2px;
+      z-index: 8;
+      opacity: 0.85;
+    }
+
+    .seq-msg-label {
+      position: absolute;
+      font-size: 11px;
+      font-family: ui-monospace, monospace;
+      color: var(--text-main);
+      z-index: 15;
+      background: var(--bar-bg);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--bar-border);
+      white-space: nowrap;
+    }
+
+    /* ── FOOTER BAR ── */
+    .drawio-footer {
+      height: 30px;
+      background: var(--bar-bg);
+      border-top: 1px solid var(--bar-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      font-size: 11px;
+      color: var(--text-muted);
+      z-index: 50;
+    }
+
+    .footer-stat {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #52C41A;
+      display: inline-block;
+      box-shadow: 0 0 6px #52C41A;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation & Controls -->
+  <header class="drawio-topbar">
+    <div class="drawio-brand">
+      <span class="drawio-logo-badge">DRAW.IO</span>
+      <span class="drawio-title">Payments & Webhook IPN Architecture <span class="drawio-tag">v2.4 Production</span></span>
+    </div>
+
+    <div class="drawio-actions">
+      <!-- Tab Switcher -->
+      <div class="drawio-btn-group">
+        <button id="tab-flow" class="drawio-btn active" onclick="switchView('flow')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+          Sơ Đồ Khối (Flowchart)
+        </button>
+        <button id="tab-seq" class="drawio-btn" onclick="switchView('seq')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+          Sơ Đồ Tuần Tự (Sequence)
+        </button>
+      </div>
+
+      <!-- Zoom & Pan Controls -->
+      <div class="drawio-btn-group">
+        <button class="drawio-btn" onclick="zoomCanvas(-0.1)">−</button>
+        <span id="zoom-level" style="font-size: 11px; padding: 4px 6px; display: flex; align-items: center; min-width: 44px; justify-content: center;">100%</span>
+        <button class="drawio-btn" onclick="zoomCanvas(0.1)">+</button>
+        <button class="drawio-btn" onclick="resetZoom()" title="Phục hồi zoom mặc định">↺ Reset</button>
+      </div>
+
+      <!-- Theme Switcher -->
+      <button id="theme-btn" class="theme-toggle-btn" onclick="toggleTheme()">☀️ Light</button>
+    </div>
+  </header>
+
+  <!-- Scenario Simulator Bar -->
+  <div class="drawio-scenarios-bar">
+    <span class="scenario-label">⚡ Mô phỏng kịch bản (Scenario Simulator):</span>
+    <button class="sc-chip active" onclick="playScenario('all', this)">✨ Toàn Bộ Luồng</button>
+    <button class="sc-chip" onclick="playScenario('vietqr-gen', this)">📱 1. Tạo QR thanh toán (VietQR SePay)</button>
+    <button class="sc-chip" onclick="playScenario('ipn-ok', this)">✅ 2. Webhook IPN Khớp Đơn & Thanh toán Thành Công</button>
+    <button class="sc-chip" onclick="playScenario('ipn-invalid', this)">❌ 3. Webhook Sai API Key (401 Unauthorized)</button>
+    <button class="sc-chip" onclick="playScenario('duplicate-ipn', this)">⚠️ 4. Webhook Gửi Lặp (Idempotent 200 OK)</button>
+  </div>
+
+  <!-- Main Viewport -->
+  <main class="drawio-viewport" id="viewport">
+    
+    <!-- ════════ VIEW 1: FLOWCHART CANVAS ════════ -->
+    <div id="view-flow" class="canvas-content" style="display: block;">
+      
+      <!-- SVG Connector Overlay -->
+      <svg class="drawio-svg-layer" width="1800" height="900" viewBox="0 0 1800 900">
+        <defs>
+          <marker id="m-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="var(--line-color)" />
+          </marker>
+          <marker id="m-arr-blue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#3B82F6" />
+          </marker>
+          <marker id="m-arr-ok" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#52C41A" />
+          </marker>
+          <marker id="m-arr-err" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#F5222D" />
+          </marker>
+          <marker id="m-arr-warn" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#FAAD14" />
+          </marker>
+        </defs>
+
+        <!-- QR Generation Path -->
+        <path id="flow-user-createqr" class="drawio-line" d="M 230 160 L 890 160" marker-end="url(#m-arr)" />
+        <path id="flow-createqr-ret" class="drawio-line" d="M 1000 205 L 1000 240 L 125 240 L 125 295" marker-end="url(#m-arr)" />
+
+        <!-- User Transmit Money -> Bank -> SePay Gateway -->
+        <path id="flow-user-banktransfer" class="drawio-line" d="M 230 330 L 460 330" marker-end="url(#m-arr)" />
+        <path id="flow-bank-sepaywebhook" class="drawio-line" d="M 680 330 L 890 330" marker-end="url(#m-arr)" />
+
+        <!-- Webhook Auth Decision -->
+        <path id="flow-webhook-authdec" class="drawio-line" d="M 1000 375 L 1000 440" marker-end="url(#m-arr)" />
+        <path id="flow-auth-err" class="drawio-line" d="M 890 480 L 680 480" marker-end="url(#m-arr)" />
+        <path id="flow-auth-ok" class="drawio-line" d="M 1110 480 L 1330 480" marker-end="url(#m-arr)" />
+
+        <!-- Regex Match & Idempotency -->
+        <path id="flow-parse-match" class="drawio-line" d="M 1440 525 L 1440 600" marker-end="url(#m-arr)" />
+        <path id="flow-match-duplicate" class="drawio-line" d="M 1330 640 L 1110 640" marker-end="url(#m-arr)" />
+        <path id="flow-match-success" class="drawio-line" d="M 1440 685 L 1440 735" marker-end="url(#m-arr)" />
+
+        <!-- Fulfill Order & Client Notification -->
+        <path id="flow-publish-fulfill" class="drawio-line" d="M 1330 770 L 680 770" marker-end="url(#m-arr)" />
+        <path id="flow-fulfill-clientnotify" class="drawio-line" d="M 460 770 L 230 770" marker-end="url(#m-arr)" />
+      </svg>
+
+      <!-- SWIMLANE 1: CLIENT / STOREFRONT -->
+      <div class="drawio-swimlane" style="left: 20px; top: 40px; width: 380px; height: 800px;">
+        <div class="drawio-swimlane-hdr">1. Client · Browser & Mobile Banking</div>
+
+        <div id="node-user-start" class="drawio-shape proc" style="left: 20px; top: 115px; width: 210px; height: 70px;">
+          <div class="shape-title">Khách chọn Thanh toán</div>
+          <div class="shape-desc">Đơn hàng ở trạng thái PendingPayment</div>
+        </div>
+
+        <div id="node-show-qr" class="drawio-shape proc" style="left: 20px; top: 295px; width: 210px; height: 70px;">
+          <div class="shape-title">Hiển thị VietQR Động</div>
+          <div class="shape-desc">Quét mã Banking · Cú pháp: DH20261106-0042</div>
+        </div>
+
+        <div id="node-paid-success" class="drawio-shape ok" style="left: 20px; top: 735px; width: 210px; height: 70px;">
+          <div class="shape-title">🎉 Thanh Toán Thành Công!</div>
+          <div class="shape-desc">Realtime SSE/SignalR thông báo Order: Paid</div>
+        </div>
+      </div>
+
+      <!-- SWIMLANE 2: PAYMENT GATEWAY (SEPAY / VNPAY) -->
+      <div class="drawio-swimlane" style="left: 420px; top: 40px; width: 420px; height: 800px;">
+        <div class="drawio-swimlane-hdr">2. Payment Gateway · SePay Webhook</div>
+
+        <div id="node-sepay-monitor" class="drawio-shape proc" style="left: 40px; top: 295px; width: 220px; height: 70px;">
+          <div class="shape-title">SePay Gateway Monitor</div>
+          <div class="shape-desc">Lắng nghe biến động số dư tài khoản ngân hàng</div>
+        </div>
+
+        <div id="node-auth-err" class="drawio-shape err" style="left: 40px; top: 445px; width: 220px; height: 70px;">
+          <div class="shape-title">401 Unauthorized</div>
+          <div class="shape-desc">ApiKey hoặc Signature không hợp lệ</div>
+        </div>
+
+        <div id="node-fulfill-order" class="drawio-shape ok" style="left: 40px; top: 735px; width: 220px; height: 70px;">
+          <div class="shape-title">Order Fulfillment Phase 2</div>
+          <div class="shape-desc">Trừ tồn kho chính thức: QuantityOnHand -= Qty</div>
+        </div>
+      </div>
+
+      <!-- SWIMLANE 3: API GATEWAY & WEBHOOK CONTROLLER -->
+      <div class="drawio-swimlane" style="left: 860px; top: 40px; width: 440px; height: 800px;">
+        <div class="drawio-swimlane-hdr">3. Payments Module · API & Webhook</div>
+
+        <div id="node-create-url" class="drawio-shape proc" style="left: 30px; top: 115px; width: 220px; height: 70px;">
+          <div class="shape-title">CreatePaymentUrl.Handler</div>
+          <div class="shape-desc">Tạo Payment record & render VietQR Payload</div>
+        </div>
+
+        <div id="node-webhook-ep" class="drawio-shape proc" style="left: 30px; top: 295px; width: 220px; height: 70px;">
+          <div class="shape-title">POST /api/v1/payments/webhook</div>
+          <div class="shape-desc">Nhận SePayWebhookRequest (amount, content, ref)</div>
+        </div>
+
+        <div id="node-dec-auth" class="drawio-shape dec" style="left: 30px; top: 440px; width: 220px; height: 80px;">
+          <div class="shape-title">ApiKey Valid?</div>
+          <div class="shape-desc">SePay Header Signature</div>
+        </div>
+
+        <div id="node-duplicate-warn" class="drawio-shape dec" style="left: 30px; top: 600px; width: 220px; height: 80px;">
+          <div class="shape-title">Đã xử lý trước đó?</div>
+          <div class="shape-desc">Idempotency Key duplicate</div>
+        </div>
+      </div>
+
+      <!-- SWIMLANE 4: MEDIATR EVENTS & DATABASE -->
+      <div class="drawio-swimlane" style="left: 1320px; top: 40px; width: 440px; height: 800px;">
+        <div class="drawio-swimlane-hdr">4. MediatR Events & Domain Service</div>
+
+        <div id="node-match-regex" class="drawio-shape proc" style="left: 20px; top: 445px; width: 220px; height: 70px;">
+          <div class="shape-title">Regex Match OrderCode</div>
+          <div class="shape-desc">Match "DH\d+" trong content & Check amount</div>
+        </div>
+
+        <div id="node-dec-match" class="drawio-shape dec" style="left: 20px; top: 600px; width: 220px; height: 80px;">
+          <div class="shape-title">Khớp Đơn & Đủ Tiền?</div>
+          <div class="shape-desc">Order.Status == PendingPayment</div>
+        </div>
+
+        <div id="node-publish-event" class="drawio-shape ok" style="left: 20px; top: 735px; width: 220px; height: 70px;">
+          <div class="shape-title">mediator.Publish(PaymentSucceeded)</div>
+          <div class="shape-desc">Payment.Status = Succeeded, Order.Status = Paid</div>
+        </div>
+      </div>
+
+      <!-- Edge Pills (Labels) -->
+      <div class="edge-pill" style="left: 560px; top: 160px;">1. Khách bấm Thanh toán</div>
+      <div class="edge-pill" style="left: 560px; top: 240px;">2. Trả về mã QR SePay</div>
+      <div class="edge-pill" style="left: 345px; top: 330px;">3. Quét QR chuyển khoản</div>
+      <div class="edge-pill" style="left: 785px; top: 330px;">4. Webhook IPN Call</div>
+      <div class="edge-pill" style="left: 1000px; top: 410px;">5. Kiểm tra Secret Token</div>
+      <div class="edge-pill" style="left: 785px; top: 480px;">Sai Token (401)</div>
+      <div class="edge-pill" style="left: 1220px; top: 480px;">Token Hợp lệ</div>
+      <div class="edge-pill" style="left: 1440px; top: 560px;">6. Phân tích nội dung CK</div>
+      <div class="edge-pill" style="left: 1220px; top: 640px;">Đã xử lý (Bỏ qua 200 OK)</div>
+      <div class="edge-pill" style="left: 1440px; top: 710px;">Khớp đơn hàng & Đủ tiền</div>
+      <div class="edge-pill" style="left: 1000px; top: 770px;">7. Bắn Event PaymentSucceeded</div>
+      <div class="edge-pill" style="left: 345px; top: 770px;">8. SSE Notify Realtime</div>
+    </div>
+
+    <!-- ════════ VIEW 2: SEQUENCE DIAGRAM CANVAS ════════ -->
+    <div id="view-seq" class="canvas-content" style="display: none; min-width: 1700px; min-height: 850px;">
+      
+      <!-- Sequence Actors -->
+      <div class="seq-actor-box" style="left: 50px; top: 40px; width: 150px;">Customer (Buyer)</div>
+      <div class="seq-actor-box" style="left: 340px; top: 40px; width: 170px;">SePay Gateway</div>
+      <div class="seq-actor-box" style="left: 640px; top: 40px; width: 180px;">Payment Webhook API</div>
+      <div class="seq-actor-box" style="left: 950px; top: 40px; width: 180px;">MediatR Notification Bus</div>
+      <div class="seq-actor-box" style="left: 1260px; top: 40px; width: 170px;">Ordering Module (DB)</div>
+      <div class="seq-actor-box" style="left: 1530px; top: 40px; width: 150px;">Inventory Engine</div>
+
+      <!-- Lifelines -->
+      <div class="seq-lifeline" style="left: 125px; top: 85px; height: 720px;"></div>
+      <div class="seq-lifeline" style="left: 425px; top: 85px; height: 720px;"></div>
+      <div class="seq-lifeline" style="left: 730px; top: 85px; height: 720px;"></div>
+      <div class="seq-lifeline" style="left: 1040px; top: 85px; height: 720px;"></div>
+      <div class="seq-lifeline" style="left: 1345px; top: 85px; height: 720px;"></div>
+      <div class="seq-lifeline" style="left: 1605px; top: 85px; height: 720px;"></div>
+
+      <!-- Sequence SVG Message Arrows -->
+      <svg class="drawio-svg-layer" width="1700" height="850">
+        <defs>
+          <marker id="s-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#3B82F6" />
+          </marker>
+          <marker id="s-arr-ok" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#52C41A" />
+          </marker>
+          <marker id="s-arr-err" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#F5222D" />
+          </marker>
+        </defs>
+
+        <!-- 1. Generate QR -->
+        <line x1="125" y1="140" x2="730" y2="140" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="730" y1="180" x2="125" y2="180" stroke="#52C41A" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#s-arr-ok)" />
+
+        <!-- 2. Customer Transfers via Banking App -->
+        <line x1="125" y1="230" x2="425" y2="230" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+
+        <!-- 3. SePay Dispatches Webhook -->
+        <line x1="425" y1="280" x2="730" y2="280" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+
+        <!-- 4. Webhook validates & publishes event -->
+        <line x1="730" y1="340" x2="1040" y2="340" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+
+        <!-- 5. Handler updates Order status: Paid -->
+        <line x1="1040" y1="400" x2="1345" y2="400" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="1345" y1="440" x2="1040" y2="440" stroke="#52C41A" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#s-arr-ok)" />
+
+        <!-- 6. Phase 2 Deduct Stock: OnHand -= Qty, Reserved -= Qty -->
+        <line x1="1040" y1="500" x2="1605" y2="500" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="1605" y1="540" x2="1040" y2="540" stroke="#52C41A" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#s-arr-ok)" />
+
+        <!-- 7. Return 200 OK to SePay -->
+        <line x1="730" y1="600" x2="425" y2="600" stroke="#52C41A" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#s-arr-ok)" />
+
+        <!-- 8. Realtime push to Customer -->
+        <line x1="730" y1="660" x2="125" y2="660" stroke="#52C41A" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#s-arr-ok)" />
+      </svg>
+
+      <!-- Message Text Labels -->
+      <span class="seq-msg-label" style="left: 150px; top: 125px;">1. POST /api/v1/payments/create-url (OrderId: 1042, Provider: VietQR)</span>
+      <span class="seq-msg-label" style="left: 150px; top: 165px;">2. Return VietQR Code & Payment Payload</span>
+      <span class="seq-msg-label" style="left: 150px; top: 215px;">3. Quét mã QR thanh toán qua Mobile Banking (Nội dung: DH20261106-0042)</span>
+      <span class="seq-msg-label" style="left: 450px; top: 265px;">4. POST /api/v1/payments/webhook (SePay Authorization: Apikey...)</span>
+      <span class="seq-msg-label" style="left: 755px; top: 325px;">5. mediator.Publish(new PaymentSucceededEvent(OrderCode, Amount))</span>
+      <span class="seq-msg-label" style="left: 1065px; top: 385px;">6. UPDATE Orders SET Status = 'Paid', PaidAtUtc = NOW()</span>
+      <span class="seq-msg-label" style="left: 1065px; top: 425px;">Order updated successfully</span>
+      <span class="seq-msg-label" style="left: 1065px; top: 485px;">7. DeductOnHandStockAsync: QuantityOnHand -= Qty, QuantityReserved -= Qty</span>
+      <span class="seq-msg-label" style="left: 1065px; top: 525px;">Inventory Phase 2 Completed</span>
+      <span class="seq-msg-label" style="left: 450px; top: 585px;">8. 200 OK: { success: true, message: "Payment processed" }</span>
+      <span class="seq-msg-label" style="left: 150px; top: 645px;">9. SSE / WebSocket Push: Order Status = Paid -> Redirect Thank You Page</span>
+
+      <!-- Activations -->
+      <div class="seq-activation" style="left: 724px; top: 140px; height: 50px;"></div>
+      <div class="seq-activation" style="left: 419px; top: 230px; height: 380px;"></div>
+      <div class="seq-activation" style="left: 724px; top: 280px; height: 390px;"></div>
+      <div class="seq-activation" style="left: 1034px; top: 340px; height: 210px;"></div>
+      <div class="seq-activation" style="left: 1339px; top: 400px; height: 50px;"></div>
+      <div class="seq-activation" style="left: 1599px; top: 500px; height: 50px;"></div>
+    </div>
+
+  </main>
+
+  <!-- Status Bar Footer -->
+  <footer class="drawio-footer">
+    <div class="footer-stat">
+      <span><span class="status-dot"></span> Payments & Webhook IPN Architecture</span>
+      <span>•</span>
+      <span>4 Swimlanes</span>
+      <span>•</span>
+      <span>11 State Nodes</span>
+      <span>•</span>
+      <span>Orthogonal Routing</span>
+    </div>
+    <div class="footer-stat">
+      <span>SePay VietQR Gateway & MediatR Event-Driven Fulfillment</span>
+      <span>•</span>
+      <span>Draw.io Design Standard</span>
+    </div>
+  </footer>
+
+  <!-- Interactive JavaScript Engine -->
+  <script>
+    let currentZoom = 1.0;
+
+    function switchView(mode) {
+      const flowView = document.getElementById('view-flow');
+      const seqView = document.getElementById('view-seq');
+      const btnFlow = document.getElementById('tab-flow');
+      const btnSeq = document.getElementById('tab-seq');
+
+      if (mode === 'flow') {
+        flowView.style.display = 'block';
+        seqView.style.display = 'none';
+        btnFlow.classList.add('active');
+        btnSeq.classList.remove('active');
+      } else {
+        flowView.style.display = 'none';
+        seqView.style.display = 'block';
+        btnSeq.classList.add('active');
+        btnFlow.classList.remove('active');
+      }
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const themeBtn = document.getElementById('theme-btn');
+      const isDark = html.getAttribute('data-theme') === 'dark';
+
+      if (isDark) {
+        html.setAttribute('data-theme', 'light');
+        themeBtn.innerHTML = '🌙 Dark';
+      } else {
+        html.setAttribute('data-theme', 'dark');
+        themeBtn.innerHTML = '☀️ Light';
+      }
+    }
+
+    function zoomCanvas(delta) {
+      currentZoom = Math.min(Math.max(0.5, currentZoom + delta), 2.0);
+      applyZoom();
+    }
+
+    function resetZoom() {
+      currentZoom = 1.0;
+      applyZoom();
+    }
+
+    function applyZoom() {
+      const flow = document.getElementById('view-flow');
+      const seq = document.getElementById('view-seq');
+      flow.style.transform = `scale(${currentZoom})`;
+      seq.style.transform = `scale(${currentZoom})`;
+      document.getElementById('zoom-level').innerText = `${Math.round(currentZoom * 100)}%`;
+    }
+
+    // Interactive Drag to Pan
+    const viewport = document.getElementById('viewport');
+    let isPanning = false;
+    let startX, startY, scrollLeft, scrollTop;
+
+    viewport.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.drawio-shape') || e.target.closest('button')) return;
+      isPanning = true;
+      startX = e.pageX - viewport.offsetLeft;
+      startY = e.pageY - viewport.offsetTop;
+      scrollLeft = viewport.scrollLeft;
+      scrollTop = viewport.scrollTop;
+    });
+
+    viewport.addEventListener('mouseleave', () => isPanning = false);
+    viewport.addEventListener('mouseup', () => isPanning = false);
+
+    viewport.addEventListener('mousemove', (e) => {
+      if (!isPanning) return;
+      e.preventDefault();
+      const x = e.pageX - viewport.offsetLeft;
+      const y = e.pageY - viewport.offsetTop;
+      const walkX = (x - startX) * 1.4;
+      const walkY = (y - startY) * 1.4;
+      viewport.scrollLeft = scrollLeft - walkX;
+      viewport.scrollTop = scrollTop - walkY;
+    });
+
+    // SCENARIO SIMULATOR WITH GLOWING RUNNING FLOWS & HALOS
+    function playScenario(scenario, btn) {
+      document.querySelectorAll('.sc-chip').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+
+      // Clear all active flows and glowing halos
+      document.querySelectorAll('.drawio-line').forEach(l => {
+        l.classList.remove('active-flow', 'blue', 'ok', 'err', 'warn');
+      });
+      document.querySelectorAll('.drawio-shape').forEach(s => {
+        s.classList.remove('node-highlight', 'ok', 'err', 'warn');
+      });
+
+      if (scenario === 'vietqr-gen') {
+        highlightPath([
+          { id: 'flow-user-createqr', color: 'blue' },
+          { id: 'flow-createqr-ret', color: 'ok' }
+        ]);
+        highlightNodes([
+          { id: 'node-user-start', color: 'blue' },
+          { id: 'node-create-url', color: 'blue' },
+          { id: 'node-show-qr', color: 'ok' }
+        ]);
+      } else if (scenario === 'ipn-ok') {
+        highlightPath([
+          { id: 'flow-user-banktransfer', color: 'blue' },
+          { id: 'flow-bank-sepaywebhook', color: 'blue' },
+          { id: 'flow-webhook-authdec', color: 'blue' },
+          { id: 'flow-auth-ok', color: 'ok' },
+          { id: 'flow-parse-match', color: 'ok' },
+          { id: 'flow-match-success', color: 'ok' },
+          { id: 'flow-publish-fulfill', color: 'ok' },
+          { id: 'flow-fulfill-clientnotify', color: 'ok' }
+        ]);
+        highlightNodes([
+          { id: 'node-show-qr', color: 'blue' },
+          { id: 'node-sepay-monitor', color: 'blue' },
+          { id: 'node-webhook-ep', color: 'blue' },
+          { id: 'node-dec-auth', color: 'ok' },
+          { id: 'node-match-regex', color: 'ok' },
+          { id: 'node-publish-event', color: 'ok' },
+          { id: 'node-fulfill-order', color: 'ok' },
+          { id: 'node-paid-success', color: 'ok' }
+        ]);
+      } else if (scenario === 'ipn-invalid') {
+        highlightPath([
+          { id: 'flow-bank-sepaywebhook', color: 'blue' },
+          { id: 'flow-webhook-authdec', color: 'blue' },
+          { id: 'flow-auth-err', color: 'err' }
+        ]);
+        highlightNodes([
+          { id: 'node-webhook-ep', color: 'blue' },
+          { id: 'node-dec-auth', color: 'err' },
+          { id: 'node-auth-err', color: 'err' }
+        ]);
+      } else if (scenario === 'duplicate-ipn') {
+        highlightPath([
+          { id: 'flow-bank-sepaywebhook', color: 'blue' },
+          { id: 'flow-webhook-authdec', color: 'blue' },
+          { id: 'flow-auth-ok', color: 'ok' },
+          { id: 'flow-parse-match', color: 'ok' },
+          { id: 'flow-match-duplicate', color: 'warn' }
+        ]);
+        highlightNodes([
+          { id: 'node-webhook-ep', color: 'blue' },
+          { id: 'node-dec-auth', color: 'ok' },
+          { id: 'node-match-regex', color: 'ok' },
+          { id: 'node-duplicate-warn', color: 'warn' }
+        ]);
+      } else if (scenario === 'all') {
+        highlightPath([
+          { id: 'flow-user-createqr', color: 'blue' },
+          { id: 'flow-createqr-ret', color: 'ok' },
+          { id: 'flow-user-banktransfer', color: 'blue' },
+          { id: 'flow-bank-sepaywebhook', color: 'blue' },
+          { id: 'flow-webhook-authdec', color: 'blue' },
+          { id: 'flow-auth-ok', color: 'ok' },
+          { id: 'flow-parse-match', color: 'ok' },
+          { id: 'flow-match-success', color: 'ok' },
+          { id: 'flow-publish-fulfill', color: 'ok' },
+          { id: 'flow-fulfill-clientnotify', color: 'ok' }
+        ]);
+        highlightNodes([
+          { id: 'node-show-qr', color: 'blue' },
+          { id: 'node-sepay-monitor', color: 'blue' },
+          { id: 'node-webhook-ep', color: 'blue' },
+          { id: 'node-publish-event', color: 'ok' },
+          { id: 'node-fulfill-order', color: 'ok' },
+          { id: 'node-paid-success', color: 'ok' }
+        ]);
+      }
+    }
+
+    function highlightPath(paths) {
+      paths.forEach(({ id, color }) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.add('active-flow', color);
+          if (color === 'blue') el.setAttribute('marker-end', 'url(#m-arr-blue)');
+          else if (color === 'ok') el.setAttribute('marker-end', 'url(#m-arr-ok)');
+          else if (color === 'err') el.setAttribute('marker-end', 'url(#m-arr-err)');
+          else if (color === 'warn') el.setAttribute('marker-end', 'url(#m-arr-warn)');
+        }
+      });
+    }
+
+    function highlightNodes(nodes) {
+      nodes.forEach(({ id, color }) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('node-highlight', color);
+      });
+    }
+
+    // Initialize all flow on load
+    window.addEventListener('DOMContentLoaded', () => {
+      playScenario('all', document.querySelector('.sc-chip.active'));
+    });
+  </script>
+</body>
+</html>

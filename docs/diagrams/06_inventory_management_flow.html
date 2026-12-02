@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inventory Management & Two-Phase Stock Lifecycle Architecture · Diagrams.net Edition</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root[data-theme="light"] {
+      --canvas-bg: #FFFFFF;
+      --grid-line: #E5E7EB;
+      --bar-bg: #F8F9FA;
+      --bar-border: #D1D5DB;
+      --text-main: #1F2937;
+      --text-muted: #6B7280;
+      
+      --c-proc-fill: #DAE8FC; --c-proc-stroke: #6C8EBF; --c-proc-text: #000000;
+      --c-dec-fill: #FFF2CC;  --c-dec-stroke: #D6B656;  --c-dec-text: #000000;
+      --c-ok-fill: #D5E8D4;   --c-ok-stroke: #82B366;   --c-ok-text: #000000;
+      --c-err-fill: #F8CECC;  --c-err-stroke: #B85450;  --c-err-text: #000000;
+      --c-store-fill: #E1D5E7;--c-store-stroke: #9673A6;--c-store-text: #000000;
+      --c-lane-fill: #F5F5F5; --c-lane-stroke: #B3B3B3; --c-lane-hdr: #E6E6E6;
+      --line-color: #666666;
+      --seq-line: #9CA3AF;
+      --seq-box-fill: #F3F4F6;
+      --seq-box-stroke: #D1D5DB;
+    }
+
+    :root[data-theme="dark"] {
+      --canvas-bg: #1E1E1E;
+      --grid-line: rgba(255, 255, 255, 0.05);
+      --bar-bg: #252526;
+      --bar-border: #3C3C3C;
+      --text-main: #F3F4F6;
+      --text-muted: #9CA3AF;
+      
+      --c-proc-fill: #1B2838; --c-proc-stroke: #4A90E2; --c-proc-text: #E1F5FE;
+      --c-dec-fill: #3D3215;  --c-dec-stroke: #FAAD14;  --c-dec-text: #FFE58F;
+      --c-ok-fill: #193322;   --c-ok-stroke: #52C41A;   --c-ok-text: #D9F7BE;
+      --c-err-fill: #3A1D1D;  --c-err-stroke: #F5222D;  --c-err-text: #FFCCC7;
+      --c-store-fill: #2D1C3A;--c-store-stroke: #722ED1;--c-store-text: #EFDBFF;
+      --c-lane-fill: #242424; --c-lane-stroke: #444444; --c-lane-hdr: #2D2D2D;
+      --line-color: #888888;
+      --seq-line: #4B5563;
+      --seq-box-fill: #2A2A2A;
+      --seq-box-stroke: #444444;
+    }
+
+    body {
+      background-color: var(--canvas-bg);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      user-select: none;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    /* ── DRAW.IO WORKSTATION TOPBAR ── */
+    .drawio-topbar {
+      height: 44px;
+      background: var(--bar-bg);
+      border-bottom: 1px solid var(--bar-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      z-index: 50;
+      flex-shrink: 0;
+      gap: 12px;
+    }
+
+    .drawio-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .drawio-logo-badge {
+      background: #F08705;
+      color: white;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 3px;
+      letter-spacing: 0.05em;
+    }
+
+    .drawio-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .drawio-tag {
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 4px;
+      background: rgba(240, 135, 5, 0.15);
+      color: #F08705;
+      font-weight: 500;
+    }
+
+    .drawio-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .drawio-btn-group {
+      display: flex;
+      background: var(--canvas-bg);
+      border: 1px solid var(--bar-border);
+      border-radius: 4px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .drawio-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 3px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 120ms ease;
+    }
+
+    .drawio-btn:hover {
+      color: var(--text-main);
+      background: var(--bar-bg);
+    }
+
+    .drawio-btn.active {
+      background: #2563EB;
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .theme-toggle-btn {
+      background: var(--canvas-bg);
+      border: 1px solid var(--bar-border);
+      border-radius: 4px;
+      color: var(--text-main);
+      font-size: 12px;
+      padding: 4px 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 500;
+    }
+
+    .theme-toggle-btn:hover {
+      background: var(--bar-bg);
+    }
+
+    /* ── SCENARIO SIMULATOR BAR ── */
+    .drawio-scenarios-bar {
+      background: var(--bar-bg);
+      border-bottom: 1px solid var(--bar-border);
+      padding: 6px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      overflow-x: auto;
+      z-index: 40;
+    }
+
+    .scenario-label {
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      text-transform: uppercase;
+      font-size: 10px;
+      letter-spacing: 0.05em;
+    }
+
+    .sc-chip {
+      background: var(--canvas-bg);
+      border: 1px solid var(--bar-border);
+      border-radius: 14px;
+      padding: 3px 12px;
+      color: var(--text-main);
+      font-size: 11px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 150ms ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .sc-chip:hover {
+      border-color: #3B82F6;
+      color: #3B82F6;
+    }
+
+    .sc-chip.active {
+      background: #1D4ED8;
+      border-color: #1D4ED8;
+      color: #FFFFFF;
+      font-weight: 600;
+      box-shadow: 0 0 10px rgba(37, 99, 235, 0.4);
+    }
+
+    /* ── CANVAS VIEWPORT ── */
+    .drawio-viewport {
+      flex: 1;
+      position: relative;
+      overflow: auto;
+      background-color: var(--canvas-bg);
+      background-image: 
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 20px 20px;
+      cursor: grab;
+    }
+
+    .drawio-viewport:active {
+      cursor: grabbing;
+    }
+
+    .canvas-content {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      min-width: 1800px;
+      min-height: 900px;
+      padding: 30px;
+    }
+
+    /* ── DRAW.IO SWIMLANES ── */
+    .drawio-swimlane {
+      position: absolute;
+      border: 1.5px solid var(--c-lane-stroke);
+      background: var(--c-lane-fill);
+      border-radius: 6px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .drawio-swimlane-hdr {
+      height: 32px;
+      background: var(--c-lane-hdr);
+      border-bottom: 1px solid var(--c-lane-stroke);
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-main);
+      border-top-left-radius: 5px;
+      border-top-right-radius: 5px;
+    }
+
+    /* ── DRAW.IO SHAPES ── */
+    .drawio-shape {
+      position: absolute;
+      border-width: 1.5px;
+      border-style: solid;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 10px;
+      font-size: 12px;
+      line-height: 1.35;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+      transition: all 180ms cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 20;
+    }
+
+    .drawio-shape:hover {
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+      transform: translateY(-2px);
+      z-index: 25;
+    }
+
+    .drawio-shape.proc {
+      background: var(--c-proc-fill);
+      border-color: var(--c-proc-stroke);
+      color: var(--c-proc-text);
+      border-radius: 5px;
+    }
+
+    .drawio-shape.dec {
+      background: var(--c-dec-fill);
+      border-color: var(--c-dec-stroke);
+      color: var(--c-dec-text);
+      clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+      padding: 16px 20px;
+      font-weight: 600;
+    }
+
+    .drawio-shape.ok {
+      background: var(--c-ok-fill);
+      border-color: var(--c-ok-stroke);
+      color: var(--c-ok-text);
+      border-radius: 5px;
+    }
+
+    .drawio-shape.err {
+      background: var(--c-err-fill);
+      border-color: var(--c-err-stroke);
+      color: var(--c-err-text);
+      border-radius: 5px;
+    }
+
+    .drawio-shape.store {
+      background: var(--c-store-fill);
+      border-color: var(--c-store-stroke);
+      color: var(--c-store-text);
+      border-radius: 12px;
+    }
+
+    /* Node Highlight Halos for Scenarios */
+    .drawio-shape.node-highlight {
+      filter: drop-shadow(0 0 14px rgba(59, 130, 246, 0.95)) !important;
+      transform: scale(1.05) !important;
+      border-color: #3B82F6 !important;
+      z-index: 35 !important;
+    }
+    .drawio-shape.node-highlight.ok {
+      filter: drop-shadow(0 0 14px rgba(82, 196, 26, 0.95)) !important;
+      border-color: #52C41A !important;
+    }
+    .drawio-shape.node-highlight.err {
+      filter: drop-shadow(0 0 14px rgba(245, 34, 45, 0.95)) !important;
+      border-color: #F5222D !important;
+    }
+    .drawio-shape.node-highlight.warn {
+      filter: drop-shadow(0 0 14px rgba(250, 173, 20, 0.95)) !important;
+      border-color: #FAAD14 !important;
+    }
+
+    .shape-title {
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .shape-desc {
+      font-size: 10.5px;
+      opacity: 0.85;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* ── SVG CONNECTOR OVERLAY ── */
+    .drawio-svg-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .drawio-line {
+      fill: none;
+      stroke: var(--line-color);
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: stroke 200ms ease, stroke-width 200ms ease;
+    }
+
+    @keyframes flowPulse {
+      0% { stroke-dashoffset: 40; }
+      100% { stroke-dashoffset: 0; }
+    }
+
+    .drawio-line.active-flow {
+      stroke-dasharray: 8 6 !important;
+      animation: flowPulse 1.2s linear infinite !important;
+      stroke-width: 3.2px !important;
+    }
+
+    .drawio-line.active-flow.blue {
+      stroke: #3B82F6 !important;
+      filter: drop-shadow(0 0 6px rgba(59, 130, 246, 0.85));
+    }
+    .drawio-line.active-flow.ok {
+      stroke: #52C41A !important;
+      filter: drop-shadow(0 0 6px rgba(82, 196, 26, 0.85));
+    }
+    .drawio-line.active-flow.err {
+      stroke: #F5222D !important;
+      filter: drop-shadow(0 0 6px rgba(245, 34, 45, 0.85));
+    }
+    .drawio-line.active-flow.warn {
+      stroke: #FAAD14 !important;
+      filter: drop-shadow(0 0 6px rgba(250, 173, 20, 0.85));
+    }
+
+    /* ── EDGE TEXT PILLS ── */
+    .edge-pill {
+      position: absolute;
+      background: var(--bar-bg);
+      border: 1px solid var(--bar-border);
+      color: var(--text-main);
+      padding: 2px 8px;
+      font-size: 10px;
+      border-radius: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 600;
+      transform: translate(-50%, -50%);
+      z-index: 22;
+      pointer-events: auto;
+      white-space: nowrap;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    /* ── SEQUENCE VIEW ELEMENTS ── */
+    .seq-actor-box {
+      position: absolute;
+      background: var(--seq-box-fill);
+      border: 1.5px solid var(--seq-box-stroke);
+      color: var(--text-main);
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 16px;
+      text-align: center;
+      min-width: 150px;
+    }
+
+    .seq-lifeline {
+      position: absolute;
+      border-left: 2px dashed var(--seq-line);
+      width: 0;
+      z-index: 5;
+    }
+
+    .seq-activation {
+      position: absolute;
+      background: #3B82F6;
+      width: 12px;
+      border-radius: 2px;
+      z-index: 8;
+      opacity: 0.85;
+    }
+
+    .seq-msg-label {
+      position: absolute;
+      font-size: 11px;
+      font-family: ui-monospace, monospace;
+      color: var(--text-main);
+      z-index: 15;
+      background: var(--bar-bg);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--bar-border);
+      white-space: nowrap;
+    }
+
+    /* ── FOOTER BAR ── */
+    .drawio-footer {
+      height: 30px;
+      background: var(--bar-bg);
+      border-top: 1px solid var(--bar-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      font-size: 11px;
+      color: var(--text-muted);
+      z-index: 50;
+    }
+
+    .footer-stat {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #52C41A;
+      display: inline-block;
+      box-shadow: 0 0 6px #52C41A;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation & Controls -->
+  <header class="drawio-topbar">
+    <div class="drawio-brand">
+      <span class="drawio-logo-badge">DRAW.IO</span>
+      <span class="drawio-title">Inventory Management & Two-Phase Stock Lifecycle Architecture <span class="drawio-tag">v2.4 Production</span></span>
+    </div>
+
+    <div class="drawio-actions">
+      <!-- Tab Switcher -->
+      <div class="drawio-btn-group">
+        <button id="tab-flow" class="drawio-btn active" onclick="switchView('flow')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+          Sơ Đồ Khối (Flowchart)
+        </button>
+        <button id="tab-seq" class="drawio-btn" onclick="switchView('seq')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+          Sơ Đồ Tuần Tự (Sequence)
+        </button>
+      </div>
+
+      <!-- Zoom & Pan Controls -->
+      <div class="drawio-btn-group">
+        <button class="drawio-btn" onclick="zoomCanvas(-0.1)">−</button>
+        <span id="zoom-level" style="font-size: 11px; padding: 4px 6px; display: flex; align-items: center; min-width: 44px; justify-content: center;">100%</span>
+        <button class="drawio-btn" onclick="zoomCanvas(0.1)">+</button>
+        <button class="drawio-btn" onclick="resetZoom()" title="Phục hồi zoom mặc định">↺ Reset</button>
+      </div>
+
+      <!-- Theme Switcher -->
+      <button id="theme-btn" class="theme-toggle-btn" onclick="toggleTheme()">☀️ Light</button>
+    </div>
+  </header>
+
+  <!-- Scenario Simulator Bar -->
+  <div class="drawio-scenarios-bar">
+    <span class="scenario-label">⚡ Mô phỏng kịch bản (Scenario Simulator):</span>
+    <button class="sc-chip active" onclick="playScenario('all', this)">✨ Toàn Bộ Luồng</button>
+    <button class="sc-chip" onclick="playScenario('phase1-reserve', this)">🔒 1. Phase 1: Giữ chỗ tồn kho khi Đặt hàng (Reserve)</button>
+    <button class="sc-chip" onclick="playScenario('phase2-paid', this)">💰 2. Phase 2A: Khấu trừ tồn kho khi Đã thanh toán (Deduct)</button>
+    <button class="sc-chip" onclick="playScenario('phase2-expired', this)">⏱️ 3. Phase 2B: Tự động hoàn kho khi Hết hạn (Rollback)</button>
+    <button class="sc-chip" onclick="playScenario('low-stock', this)">⚠️ 4. Cảnh báo sắp hết hàng (Low Stock Alert)</button>
+    <button class="sc-chip" onclick="playScenario('admin-restock', this)">📦 5. Thủ kho nhập hàng bổ sung tồn (Restock)</button>
+  </div>
+
+  <!-- Main Viewport -->
+  <main class="drawio-viewport" id="viewport">
+    
+    <!-- ════════ VIEW 1: FLOWCHART CANVAS ════════ -->
+    <div id="view-flow" class="canvas-content" style="display: block;">
+      
+      <!-- SVG Connector Overlay -->
+      <svg class="drawio-svg-layer" width="1800" height="900" viewBox="0 0 1800 900">
+        <defs>
+          <marker id="m-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="var(--line-color)" />
+          </marker>
+          <marker id="m-arr-blue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#3B82F6" />
+          </marker>
+          <marker id="m-arr-ok" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#52C41A" />
+          </marker>
+          <marker id="m-arr-err" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#F5222D" />
+          </marker>
+          <marker id="m-arr-warn" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#FAAD14" />
+          </marker>
+        </defs>
+
+        <!-- Admin Restock Path -->
+        <path id="flow-admin-restock" class="drawio-line" d="M 230 160 L 450 160" marker-end="url(#m-arr)" />
+        <path id="flow-restock-handler" class="drawio-line" d="M 670 160 L 890 160" marker-end="url(#m-arr)" />
+        <path id="flow-restock-db" class="drawio-line" d="M 1110 160 L 1330 160" marker-end="url(#m-arr)" />
+
+        <!-- Phase 1: Stock Reserve Path -->
+        <path id="flow-buyer-order" class="drawio-line" d="M 230 315 L 890 315" marker-end="url(#m-arr)" />
+        <path id="flow-reserve-db" class="drawio-line" d="M 1110 315 L 1330 315" marker-end="url(#m-arr)" />
+
+        <!-- Phase 2A: Order Paid -> Deduct -->
+        <path id="flow-order-paid" class="drawio-line" d="M 230 465 L 890 465" marker-end="url(#m-arr)" />
+        <path id="flow-deduct-db" class="drawio-line" d="M 1110 465 L 1330 465" marker-end="url(#m-arr)" />
+
+        <!-- Phase 2B: Expired Order Cleanup -> Rollback -->
+        <path id="flow-order-expired" class="drawio-line" d="M 230 615 L 890 615" marker-end="url(#m-arr)" />
+        <path id="flow-rollback-db" class="drawio-line" d="M 1110 615 L 1330 615" marker-end="url(#m-arr)" />
+
+        <!-- Low Stock Alert Query -->
+        <path id="flow-alert-query" class="drawio-line" d="M 230 750 L 450 750" marker-end="url(#m-arr)" />
+        <path id="flow-alert-fetch" class="drawio-line" d="M 670 750 L 1330 750" marker-end="url(#m-arr)" />
+      </svg>
+
+      <!-- SWIMLANE 1: ACTORS (WAREHOUSE ADMIN & BUYER) -->
+      <div class="drawio-swimlane" style="left: 20px; top: 40px; width: 380px; height: 800px;">
+        <div class="drawio-swimlane-hdr">1. Tác Nhân · Warehouse Admin & Buyer</div>
+
+        <div id="node-admin-restock" class="drawio-shape proc" style="left: 20px; top: 115px; width: 210px; height: 70px;">
+          <div class="shape-title">Thủ Kho Nhập Hàng</div>
+          <div class="shape-desc">Cập nhật số lượng vật lý OnHand</div>
+        </div>
+
+        <div id="node-buyer-order" class="drawio-shape proc" style="left: 20px; top: 280px; width: 210px; height: 70px;">
+          <div class="shape-title">Khách Tạo Đơn Hàng</div>
+          <div class="shape-desc">Đơn PendingPayment (Khóa tồn kho tạm)</div>
+        </div>
+
+        <div id="node-buyer-paid" class="drawio-shape ok" style="left: 20px; top: 430px; width: 210px; height: 70px;">
+          <div class="shape-title">Đơn Đã Thanh Toán</div>
+          <div class="shape-desc">Nhận Webhook hoặc xác nhận COD</div>
+        </div>
+
+        <div id="node-buyer-expired" class="drawio-shape err" style="left: 20px; top: 580px; width: 210px; height: 70px;">
+          <div class="shape-title">Đơn Hết Hạn (> 30 phút)</div>
+          <div class="shape-desc">Khách không thanh toán đúng hạn</div>
+        </div>
+
+        <div id="node-admin-dashboard" class="drawio-shape proc" style="left: 20px; top: 715px; width: 210px; height: 70px;">
+          <div class="shape-title">Admin Xem Cảnh Báo</div>
+          <div class="shape-desc">Xem danh mục hàng dưới ngưỡng an toàn</div>
+        </div>
+      </div>
+
+      <!-- SWIMLANE 2: MINIMAL APIS -->
+      <div class="drawio-swimlane" style="left: 420px; top: 40px; width: 420px; height: 800px;">
+        <div class="drawio-swimlane-hdr">2. Minimal APIs (Inventory & Stats)</div>
+
+        <div id="node-restock-ep" class="drawio-shape proc" style="left: 30px; top: 115px; width: 220px; height: 70px;">
+          <div class="shape-title">PATCH /api/v1/admin/inventory/{sku}</div>
+          <div class="shape-desc">UpdateInventory Endpoint (Requires Permission)</div>
+        </div>
+
+        <div id="node-lowstock-ep" class="drawio-shape proc" style="left: 30px; top: 715px; width: 220px; height: 70px;">
+          <div class="shape-title">GET /api/v1/admin/stats/low-stock</div>
+          <div class="shape-desc">GetLowStockAlerts Endpoint</div>
+        </div>
+      </div>
+
+      <!-- SWIMLANE 3: INVENTORY ENGINE & WORKERS -->
+      <div class="drawio-swimlane" style="left: 860px; top: 40px; width: 440px; height: 800px;">
+        <div class="drawio-swimlane-hdr">3. Inventory Engine & Background Workers</div>
+
+        <div id="node-restock-handler" class="drawio-shape proc" style="left: 30px; top: 115px; width: 220px; height: 70px;">
+          <div class="shape-title">UpdateInventory.Handler</div>
+          <div class="shape-desc">Cập nhật QuantityOnHand & ReorderPoint</div>
+        </div>
+
+        <div id="node-phase1-reserve" class="drawio-shape proc" style="left: 30px; top: 280px; width: 220px; height: 70px;">
+          <div class="shape-title">Phase 1: Stock Hold (Giữ chỗ)</div>
+          <div class="shape-desc">QuantityReserved += Qty<br/>Available = QuantityOnHand - Reserved</div>
+        </div>
+
+        <div id="node-phase2a-deduct" class="drawio-shape ok" style="left: 30px; top: 430px; width: 220px; height: 70px;">
+          <div class="shape-title">Phase 2A: Stock Deduction</div>
+          <div class="shape-desc">QuantityOnHand -= Qty<br/>QuantityReserved -= Qty (Xả giữ chỗ)</div>
+        </div>
+
+        <div id="node-phase2b-cleanup" class="drawio-shape err" style="left: 30px; top: 580px; width: 220px; height: 70px;">
+          <div class="shape-title">Phase 2B: Expired Cleanup</div>
+          <div class="shape-desc">Quét đơn Pending > 30 mins<br/>QuantityReserved -= Qty (Hoàn kho)</div>
+        </div>
+      </div>
+
+      <!-- SWIMLANE 4: PERSISTENCE (INVENTORIES TABLE) -->
+      <div class="drawio-swimlane" style="left: 1320px; top: 40px; width: 440px; height: 800px;">
+        <div class="drawio-swimlane-hdr">4. Persistence · PostgreSQL / SQL Server</div>
+
+        <div id="node-db-update" class="drawio-shape store" style="left: 20px; top: 115px; width: 220px; height: 70px;">
+          <div class="shape-title">Table: Inventories (Update)</div>
+          <div class="shape-desc">UPDATE Inventories SET QuantityOnHand = @val</div>
+        </div>
+
+        <div id="node-db-reserve" class="drawio-shape store" style="left: 20px; top: 280px; width: 220px; height: 70px;">
+          <div class="shape-title">Table: Inventories (Reserve)</div>
+          <div class="shape-desc">QuantityReserved được tăng tạm thời</div>
+        </div>
+
+        <div id="node-db-deduct" class="drawio-shape store" style="left: 20px; top: 430px; width: 220px; height: 70px;">
+          <div class="shape-title">Table: Inventories (Deduct)</div>
+          <div class="shape-desc">Trừ chính thức số lượng tồn kho vật lý</div>
+        </div>
+
+        <div id="node-db-rollback" class="drawio-shape store" style="left: 20px; top: 580px; width: 220px; height: 70px;">
+          <div class="shape-title">Table: Inventories (Rollback)</div>
+          <div class="shape-desc">Giải phóng Reserved, OnHand an toàn</div>
+        </div>
+
+        <div id="node-db-query" class="drawio-shape store" style="left: 20px; top: 715px; width: 220px; height: 70px;">
+          <div class="shape-title">Query Low Stock Alerts</div>
+          <div class="shape-desc">WHERE (OnHand - Reserved) <= ReorderPoint</div>
+        </div>
+      </div>
+
+      <!-- Edge Pills (Labels) -->
+      <div class="edge-pill" style="left: 340px; top: 160px;">1. PATCH /inventory</div>
+      <div class="edge-pill" style="left: 780px; top: 160px;">2. Exec Update</div>
+      <div class="edge-pill" style="left: 1220px; top: 160px;">3. Commit OnHand</div>
+
+      <div class="edge-pill" style="left: 560px; top: 315px;">4. Đặt hàng -> Khóa tồn kho</div>
+      <div class="edge-pill" style="left: 1220px; top: 315px;">Reserved += Qty</div>
+
+      <div class="edge-pill" style="left: 560px; top: 465px;">5. Đã thanh toán -> Khấu trừ</div>
+      <div class="edge-pill" style="left: 1220px; top: 465px;">OnHand -= Qty, Reserved -= Qty</div>
+
+      <div class="edge-pill" style="left: 560px; top: 615px;">6. Quá hạn -> Hủy & Hoàn kho</div>
+      <div class="edge-pill" style="left: 1220px; top: 615px;">Reserved -= Qty (Rollback)</div>
+
+      <div class="edge-pill" style="left: 340px; top: 750px;">7. GET /stats/low-stock</div>
+      <div class="edge-pill" style="left: 1000px; top: 750px;">Filter Available <= ReorderPoint</div>
+    </div>
+
+    <!-- ════════ VIEW 2: SEQUENCE DIAGRAM CANVAS ════════ -->
+    <div id="view-seq" class="canvas-content" style="display: none; min-width: 1700px; min-height: 850px;">
+      
+      <!-- Sequence Actors -->
+      <div class="seq-actor-box" style="left: 50px; top: 40px; width: 150px;">Buyer / Admin</div>
+      <div class="seq-actor-box" style="left: 350px; top: 40px; width: 170px;">Order / Inv API</div>
+      <div class="seq-actor-box" style="left: 670px; top: 40px; width: 190px;">InventoryService</div>
+      <div class="seq-actor-box" style="left: 1020px; top: 40px; width: 190px;">ExpiredOrderWorker</div>
+      <div class="seq-actor-box" style="left: 1370px; top: 40px; width: 170px;">Inventories Table</div>
+
+      <!-- Lifelines -->
+      <div class="seq-lifeline" style="left: 125px; top: 85px; height: 720px;"></div>
+      <div class="seq-lifeline" style="left: 435px; top: 85px; height: 720px;"></div>
+      <div class="seq-lifeline" style="left: 765px; top: 85px; height: 720px;"></div>
+      <div class="seq-lifeline" style="left: 1115px; top: 85px; height: 720px;"></div>
+      <div class="seq-lifeline" style="left: 1455px; top: 85px; height: 720px;"></div>
+
+      <!-- Sequence SVG Message Arrows -->
+      <svg class="drawio-svg-layer" width="1700" height="850">
+        <defs>
+          <marker id="s-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#3B82F6" />
+          </marker>
+          <marker id="s-arr-ok" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#52C41A" />
+          </marker>
+          <marker id="s-arr-err" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="#F5222D" />
+          </marker>
+        </defs>
+
+        <!-- Phase 1: Stock Reserve -->
+        <line x1="125" y1="140" x2="435" y2="140" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="435" y1="180" x2="765" y2="180" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="765" y1="220" x2="1455" y2="220" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="1455" y1="260" x2="765" y2="260" stroke="#52C41A" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#s-arr-ok)" />
+
+        <!-- Phase 2A: Stock Deduct (Paid) -->
+        <line x1="125" y1="330" x2="435" y2="330" stroke="#52C41A" stroke-width="2" marker-end="url(#s-arr-ok)" />
+        <line x1="435" y1="370" x2="765" y2="370" stroke="#52C41A" stroke-width="2" marker-end="url(#s-arr-ok)" />
+        <line x1="765" y1="410" x2="1455" y2="410" stroke="#52C41A" stroke-width="2" marker-end="url(#s-arr-ok)" />
+        <line x1="1455" y1="450" x2="765" y2="450" stroke="#52C41A" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#s-arr-ok)" />
+
+        <!-- Phase 2B: Expired Order Cleanup (Rollback) -->
+        <line x1="1115" y1="520" x2="765" y2="520" stroke="#F5222D" stroke-width="2" marker-end="url(#s-arr-err)" />
+        <line x1="765" y1="560" x2="1455" y2="560" stroke="#F5222D" stroke-width="2" marker-end="url(#s-arr-err)" />
+        <line x1="1455" y1="600" x2="765" y2="600" stroke="#52C41A" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#s-arr-ok)" />
+
+        <!-- Low Stock Alert Check -->
+        <line x1="125" y1="670" x2="435" y2="670" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="435" y1="710" x2="1455" y2="710" stroke="#3B82F6" stroke-width="2" marker-end="url(#s-arr)" />
+        <line x1="1455" y1="750" x2="435" y2="750" stroke="#52C41A" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#s-arr-ok)" />
+      </svg>
+
+      <!-- Message Text Labels -->
+      <span class="seq-msg-label" style="left: 150px; top: 125px;">1. POST /api/v1/orders/from-cart (Tạo đơn hàng)</span>
+      <span class="seq-msg-label" style="left: 460px; top: 165px;">2. ReserveStockAsync(skuId, qty) [Phase 1 Hold]</span>
+      <span class="seq-msg-label" style="left: 800px; top: 205px;">UPDATE Inventories SET QuantityReserved += @qty</span>
+      <span class="seq-msg-label" style="left: 800px; top: 245px;">Success: Reserved stock locked</span>
+
+      <span class="seq-msg-label" style="left: 150px; top: 315px;">3. Webhook IPN: Đơn hàng đã thanh toán</span>
+      <span class="seq-msg-label" style="left: 460px; top: 355px;">4. DeductOnHandStockAsync(skuId, qty) [Phase 2A Deduct]</span>
+      <span class="seq-msg-label" style="left: 800px; top: 395px;">UPDATE Inventories SET QuantityOnHand -= @qty, QuantityReserved -= @qty</span>
+      <span class="seq-msg-label" style="left: 800px; top: 435px;">Success: Physical stock deducted</span>
+
+      <span class="seq-msg-label" style="left: 790px; top: 505px;">5. Background Worker: Quét đơn Pending > 30 mins</span>
+      <span class="seq-msg-label" style="left: 800px; top: 545px;">UPDATE Inventories SET QuantityReserved -= @qty [Rollback]</span>
+      <span class="seq-msg-label" style="left: 800px; top: 585px;">Success: Reserved stock released back to available pool</span>
+
+      <span class="seq-msg-label" style="left: 150px; top: 655px;">6. GET /api/v1/admin/stats/low-stock</span>
+      <span class="seq-msg-label" style="left: 460px; top: 695px;">SELECT * FROM Inventories WHERE (OnHand - Reserved) <= ReorderPoint</span>
+      <span class="seq-msg-label" style="left: 460px; top: 735px;">Return LowStockAlertDto List</span>
+
+      <!-- Activations -->
+      <div class="seq-activation" style="left: 429px; top: 140px; height: 130px;"></div>
+      <div class="seq-activation" style="left: 759px; top: 180px; height: 90px;"></div>
+      <div class="seq-activation" style="left: 429px; top: 330px; height: 130px;"></div>
+      <div class="seq-activation" style="left: 759px; top: 370px; height: 90px;"></div>
+      <div class="seq-activation" style="left: 1109px; top: 520px; height: 90px;"></div>
+      <div class="seq-activation" style="left: 759px; top: 520px; height: 90px;"></div>
+      <div class="seq-activation" style="left: 429px; top: 670px; height: 90px;"></div>
+    </div>
+
+  </main>
+
+  <!-- Status Bar Footer -->
+  <footer class="drawio-footer">
+    <div class="footer-stat">
+      <span><span class="status-dot"></span> Inventory Management & Stock Lifecycle Architecture</span>
+      <span>•</span>
+      <span>4 Swimlanes</span>
+      <span>•</span>
+      <span>14 State Nodes</span>
+      <span>•</span>
+      <span>Orthogonal Routing</span>
+    </div>
+    <div class="footer-stat">
+      <span>Two-Phase Inventory Reservation & Automatic Expiration Cleanup</span>
+      <span>•</span>
+      <span>Draw.io Design Standard</span>
+    </div>
+  </footer>
+
+  <!-- Interactive JavaScript Engine -->
+  <script>
+    let currentZoom = 1.0;
+
+    function switchView(mode) {
+      const flowView = document.getElementById('view-flow');
+      const seqView = document.getElementById('view-seq');
+      const btnFlow = document.getElementById('tab-flow');
+      const btnSeq = document.getElementById('tab-seq');
+
+      if (mode === 'flow') {
+        flowView.style.display = 'block';
+        seqView.style.display = 'none';
+        btnFlow.classList.add('active');
+        btnSeq.classList.remove('active');
+      } else {
+        flowView.style.display = 'none';
+        seqView.style.display = 'block';
+        btnSeq.classList.add('active');
+        btnFlow.classList.remove('active');
+      }
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const themeBtn = document.getElementById('theme-btn');
+      const isDark = html.getAttribute('data-theme') === 'dark';
+
+      if (isDark) {
+        html.setAttribute('data-theme', 'light');
+        themeBtn.innerHTML = '🌙 Dark';
+      } else {
+        html.setAttribute('data-theme', 'dark');
+        themeBtn.innerHTML = '☀️ Light';
+      }
+    }
+
+    function zoomCanvas(delta) {
+      currentZoom = Math.min(Math.max(0.5, currentZoom + delta), 2.0);
+      applyZoom();
+    }
+
+    function resetZoom() {
+      currentZoom = 1.0;
+      applyZoom();
+    }
+
+    function applyZoom() {
+      const flow = document.getElementById('view-flow');
+      const seq = document.getElementById('view-seq');
+      flow.style.transform = `scale(${currentZoom})`;
+      seq.style.transform = `scale(${currentZoom})`;
+      document.getElementById('zoom-level').innerText = `${Math.round(currentZoom * 100)}%`;
+    }
+
+    // Interactive Drag to Pan
+    const viewport = document.getElementById('viewport');
+    let isPanning = false;
+    let startX, startY, scrollLeft, scrollTop;
+
+    viewport.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.drawio-shape') || e.target.closest('button')) return;
+      isPanning = true;
+      startX = e.pageX - viewport.offsetLeft;
+      startY = e.pageY - viewport.offsetTop;
+      scrollLeft = viewport.scrollLeft;
+      scrollTop = viewport.scrollTop;
+    });
+
+    viewport.addEventListener('mouseleave', () => isPanning = false);
+    viewport.addEventListener('mouseup', () => isPanning = false);
+
+    viewport.addEventListener('mousemove', (e) => {
+      if (!isPanning) return;
+      e.preventDefault();
+      const x = e.pageX - viewport.offsetLeft;
+      const y = e.pageY - viewport.offsetTop;
+      const walkX = (x - startX) * 1.4;
+      const walkY = (y - startY) * 1.4;
+      viewport.scrollLeft = scrollLeft - walkX;
+      viewport.scrollTop = scrollTop - walkY;
+    });
+
+    // SCENARIO SIMULATOR WITH GLOWING RUNNING FLOWS & HALOS
+    function playScenario(scenario, btn) {
+      document.querySelectorAll('.sc-chip').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+
+      // Clear all active flows and glowing halos
+      document.querySelectorAll('.drawio-line').forEach(l => {
+        l.classList.remove('active-flow', 'blue', 'ok', 'err', 'warn');
+      });
+      document.querySelectorAll('.drawio-shape').forEach(s => {
+        s.classList.remove('node-highlight', 'ok', 'err', 'warn');
+      });
+
+      if (scenario === 'phase1-reserve') {
+        highlightPath([
+          { id: 'flow-buyer-order', color: 'blue' },
+          { id: 'flow-reserve-db', color: 'ok' }
+        ]);
+        highlightNodes([
+          { id: 'node-buyer-order', color: 'blue' },
+          { id: 'node-phase1-reserve', color: 'blue' },
+          { id: 'node-db-reserve', color: 'ok' }
+        ]);
+      } else if (scenario === 'phase2-paid') {
+        highlightPath([
+          { id: 'flow-order-paid', color: 'ok' },
+          { id: 'flow-deduct-db', color: 'ok' }
+        ]);
+        highlightNodes([
+          { id: 'node-buyer-paid', color: 'ok' },
+          { id: 'node-phase2a-deduct', color: 'ok' },
+          { id: 'node-db-deduct', color: 'ok' }
+        ]);
+      } else if (scenario === 'phase2-expired') {
+        highlightPath([
+          { id: 'flow-order-expired', color: 'err' },
+          { id: 'flow-rollback-db', color: 'err' }
+        ]);
+        highlightNodes([
+          { id: 'node-buyer-expired', color: 'err' },
+          { id: 'node-phase2b-cleanup', color: 'err' },
+          { id: 'node-db-rollback', color: 'err' }
+        ]);
+      } else if (scenario === 'low-stock') {
+        highlightPath([
+          { id: 'flow-alert-query', color: 'warn' },
+          { id: 'flow-alert-fetch', color: 'warn' }
+        ]);
+        highlightNodes([
+          { id: 'node-admin-dashboard', color: 'warn' },
+          { id: 'node-lowstock-ep', color: 'warn' },
+          { id: 'node-db-query', color: 'warn' }
+        ]);
+      } else if (scenario === 'admin-restock') {
+        highlightPath([
+          { id: 'flow-admin-restock', color: 'blue' },
+          { id: 'flow-restock-handler', color: 'blue' },
+          { id: 'flow-restock-db', color: 'ok' }
+        ]);
+        highlightNodes([
+          { id: 'node-admin-restock', color: 'blue' },
+          { id: 'node-restock-ep', color: 'blue' },
+          { id: 'node-restock-handler', color: 'blue' },
+          { id: 'node-db-update', color: 'ok' }
+        ]);
+      } else if (scenario === 'all') {
+        highlightPath([
+          { id: 'flow-admin-restock', color: 'blue' },
+          { id: 'flow-restock-db', color: 'ok' },
+          { id: 'flow-buyer-order', color: 'blue' },
+          { id: 'flow-reserve-db', color: 'ok' },
+          { id: 'flow-order-paid', color: 'ok' },
+          { id: 'flow-deduct-db', color: 'ok' },
+          { id: 'flow-order-expired', color: 'err' },
+          { id: 'flow-rollback-db', color: 'err' }
+        ]);
+        highlightNodes([
+          { id: 'node-admin-restock', color: 'blue' },
+          { id: 'node-buyer-order', color: 'blue' },
+          { id: 'node-buyer-paid', color: 'ok' },
+          { id: 'node-buyer-expired', color: 'err' },
+          { id: 'node-phase1-reserve', color: 'blue' },
+          { id: 'node-phase2a-deduct', color: 'ok' }
+        ]);
+      }
+    }
+
+    function highlightPath(paths) {
+      paths.forEach(({ id, color }) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.add('active-flow', color);
+          if (color === 'blue') el.setAttribute('marker-end', 'url(#m-arr-blue)');
+          else if (color === 'ok') el.setAttribute('marker-end', 'url(#m-arr-ok)');
+          else if (color === 'err') el.setAttribute('marker-end', 'url(#m-arr-err)');
+          else if (color === 'warn') el.setAttribute('marker-end', 'url(#m-arr-warn)');
+        }
+      });
+    }
+
+    function highlightNodes(nodes) {
+      nodes.forEach(({ id, color }) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('node-highlight', color);
+      });
+    }
+
+    // Initialize all flow on load
+    window.addEventListener('DOMContentLoaded', () => {
+      playScenario('all', document.querySelector('.sc-chip.active'));
+    });
+  </script>
+</body>
+</html>
